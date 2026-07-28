@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <payment>
+            <paygate>
+                <active>0</active>
+                <model>Paygate\Crypto\Model\Payment</model>
+                <order_status>pending_payment</order_status>
+                <title>Pay with Crypto (USDT, BTC, TON…)</title>
+                <base_url>https://paygate.love</base_url>
+                <api_key></api_key>
+                <api_secret></api_secret>
+                <payment_action>initialize</payment_action>
+                <allowspecific>0</allowspecific>
+                <group>offline</group>
+            </paygate>
+        </payment>
+    </default>
+</config>

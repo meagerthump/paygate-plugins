@@ -1,0 +1,19 @@
+{
+    "name": "paygate/module-crypto",
+    "description": "Paygate — accept crypto payments (USDT, BTC, TON, TRON and 40+ coins) in Magento 2 via a hosted checkout.",
+    "type": "magento2-module",
+    "license": "MIT",
+    "require": {
+        "php": ">=7.4",
+        "magento/framework": ">=103.0.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Paygate\\Crypto\\": ""
+        }
+    },
+    "version": "1.0.0"
+}
