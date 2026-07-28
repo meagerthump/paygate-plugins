@@ -1,0 +1,26 @@
+# Copyright (C) 2026 Paygate
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Paygate — Crypto Payments 1.0.0\n"
+"Report-Msgid-Bugs-To: https://paygate.love\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: Paygate\n"
+"X-Domain: paygate\n"
+
+msgid "Paygate — Crypto Payments"
+msgstr ""
+
+msgid "Pay with Crypto (USDT, BTC, TON…)"
+msgstr ""
+
+msgid "Enable Paygate crypto payments"
+msgstr ""
+
+msgid "Awaiting crypto payment via Paygate."
+msgstr ""
+
+msgid "Unable to start the crypto payment. Please try again."
+msgstr ""
