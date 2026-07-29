@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<addon scheme="3.0">
+    <id>paygate</id>
+    <version>1.0.0</version>
+    <priority>1000</priority>
+    <position>0</position>
+    <status>active</status>
+    <default_language>en</default_language>
+    <supplier>Paygate</supplier>
+    <supplier_link>https://paygate.love</supplier_link>
+    <name>Paygate — Crypto Payments</name>
+    <description>Accept non-custodial crypto payments (USDT, USDC, BTC, ETH, TON, TRON and 40+ coins) via a hosted Paygate checkout. Payment completion is confirmed by a signed webhook.</description>
+    <settings>
+        <sections>
+            <section>
+                <items>
+                    <item id="info">
+                        <type>info</type>
+                        <name>Configure the API key and secret directly on the Paygate payment method (Administration → Payment methods).</name>
+                    </item>
+                </items>
+            </section>
+        </sections>
+    </settings>
+</addon>
