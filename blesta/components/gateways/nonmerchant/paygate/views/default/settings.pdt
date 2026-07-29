@@ -1,0 +1,26 @@
+<div class="title_row"><h3><?php $this->_('Paygate.name');?></h3></div>
+<div class="pad">
+    <ul>
+        <li>
+            <?php
+            $this->Form->label($this->_('Paygate.api_key', true), 'api_key');
+            $this->Form->fieldText('api_key', (isset($meta['api_key']) ? $meta['api_key'] : null), ['id' => 'api_key', 'placeholder' => 'pk_...']);
+            ?>
+            <span class="tooltip inline"><?php $this->_('Paygate.api_key_note');?></span>
+        </li>
+        <li>
+            <?php
+            $this->Form->label($this->_('Paygate.api_secret', true), 'api_secret');
+            $this->Form->fieldText('api_secret', (isset($meta['api_secret']) ? $meta['api_secret'] : null), ['id' => 'api_secret', 'autocomplete' => 'off']);
+            ?>
+            <span class="tooltip inline"><?php $this->_('Paygate.api_secret_note');?></span>
+        </li>
+        <li>
+            <?php
+            $this->Form->label($this->_('Paygate.base_url', true), 'base_url');
+            $this->Form->fieldText('base_url', (isset($meta['base_url']) && $meta['base_url'] !== '' ? $meta['base_url'] : 'https://paygate.love'), ['id' => 'base_url']);
+            ?>
+            <span class="tooltip inline"><?php $this->_('Paygate.base_url_note');?></span>
+        </li>
+    </ul>
+</div>

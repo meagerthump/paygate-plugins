@@ -1,0 +1,12 @@
+{
+    "name": "Paygate.name",
+    "description": "Paygate.description",
+    "version": "1.0.0",
+    "logo": "views/default/images/logo.png",
+    "authors": [
+        {
+            "name": "Paygate",
+            "url": "https://paygate.love"
+        }
+    ]
+}
