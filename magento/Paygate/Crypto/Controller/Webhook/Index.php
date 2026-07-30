@@ -102,7 +102,7 @@ class Index extends Action implements CsrfAwareActionInterface
                     $order->addCommentToStatusHistory(__('Paygate: crypto payment underpaid — manual review required.'));
                     $order->save();
                 }
-            } elseif (in_array($status, ['expired', 'cancelled'], true)) {
+            } elseif (in_array($status, ['expired', 'cancelled', 'canceled'], true)) {
                 if ($order->canCancel()) {
                     $order->cancel();
                     $order->addCommentToStatusHistory(__('Paygate: crypto invoice %1.', $status));

@@ -267,7 +267,7 @@ class WC_Gateway_Paygate extends WC_Payment_Gateway {
 			}
 		} elseif ( 'underpaid' === $status ) {
 			$order->update_status( 'on-hold', __( 'Paygate: crypto payment underpaid. Manual review required.', 'paygate' ) );
-		} elseif ( in_array( $status, array( 'expired', 'cancelled' ), true ) ) {
+		} elseif ( in_array( $status, array( 'expired', 'cancelled', 'canceled' ), true ) ) {
 			if ( ! $order->is_paid() ) {
 				$order->update_status( 'cancelled', __( 'Paygate: crypto invoice expired/cancelled.', 'paygate' ) );
 			}

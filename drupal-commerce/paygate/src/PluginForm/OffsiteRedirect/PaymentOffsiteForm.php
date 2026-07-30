@@ -30,7 +30,7 @@ class PaymentOffsiteForm extends BasePaymentOffsiteForm {
 
     $amount = $payment->getAmount();
     $body = [
-      'amount' => $amount->getNumber(),
+      'amount' => number_format((float) $amount->getNumber(), 2, '.', ''),
       'quote_currency' => $amount->getCurrencyCode(),
       'order_id' => (string) $order->id(),
       'callback_url' => $plugin->getNotifyUrl()->toString(),

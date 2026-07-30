@@ -91,6 +91,7 @@ class ControllerExtensionPaymentPaygate extends Controller {
 		));
 		curl_setopt($ch, CURLOPT_TIMEOUT, 30);
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 		$response = curl_exec($ch);
 		$code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 		curl_close($ch);
@@ -148,7 +149,7 @@ class ControllerExtensionPaymentPaygate extends Controller {
 			if ($current !== $complete) {
 				$this->model_checkout_order->addOrderHistory($order_id, $hold, 'Paygate: crypto payment underpaid — manual review required.', false);
 			}
-		} elseif (in_array($status, array('expired', 'cancelled'), true)) {
+		} elseif (in_array($status, array('expired', 'cancelled', 'canceled'), true)) {
 			if ($current !== $complete) {
 				$this->model_checkout_order->addOrderHistory($order_id, $cancel, 'Paygate: crypto invoice ' . $status . '.', false);
 			}

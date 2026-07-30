@@ -50,7 +50,7 @@ class PaygateWebhookModuleFrontController extends ModuleFrontController
             if ($current !== $paidState) {
                 $order->setCurrentState((int) Configuration::get('PS_OS_ERROR'));
             }
-        } elseif (in_array($status, ['expired', 'cancelled'], true)) {
+        } elseif (in_array($status, ['expired', 'cancelled', 'canceled'], true)) {
             if ($current !== $paidState) {
                 $order->setCurrentState((int) Configuration::get('PS_OS_CANCELED'));
             }

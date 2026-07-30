@@ -298,6 +298,15 @@ class plgVmPaymentPaygate extends vmPSPlugin
             return true;
         }
 
+        // Idempotency: never downgrade an order that we already recorded as paid.
+        // Once a success status is stored, ignore any later hold/cancel webhook.
+        if ($this->isSuccessStatus(strtolower((string) $payment_table->paygate_invoice_status))
+            && !$this->isSuccessStatus($invoice_status)) {
+            $this->updatePluginRow($payment_table, $invoice_id, $invoice_status);
+            $this->respondOk('already paid, not downgrading');
+            return true;
+        }
+
         $new_status = $this->mapStatusToOrderState($method, $invoice_status);
         if ($new_status === null) {
             // Non-actionable status (e.g. "new", "pending" for a not-yet-paid invoice):
@@ -498,6 +507,13 @@ class plgVmPaymentPaygate extends vmPSPlugin
             default:
                 return null; // new / pending / detected — not actionable yet
         }
+    }
+
+    protected function isSuccessStatus($status)
+    {
+        return in_array($status, array(
+            'paid', 'overpaid', 'settled', 'confirmed', 'complete', 'completed',
+        ), true);
     }
 
     protected function isTerminalStatus($status)

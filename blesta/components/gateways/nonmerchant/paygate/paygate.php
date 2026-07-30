@@ -155,14 +155,53 @@ class Paygate extends NonmerchantGateway
         ];
     }
 
+    /**
+     * Pack Blesta invoice_amounts into a delimiter-safe token for order_id.
+     *
+     * @param array|null $invoice_amounts
+     * @return string
+     */
+    private function serializeInvoices($invoice_amounts)
+    {
+        $out = [];
+        if (is_array($invoice_amounts)) {
+            foreach ($invoice_amounts as $inv) {
+                $out[] = [
+                    'id' => isset($inv['id']) ? $inv['id'] : (isset($inv['invoice_id']) ? $inv['invoice_id'] : null),
+                    'amount' => isset($inv['amount']) ? (float) $inv['amount'] : 0.0,
+                ];
+            }
+        }
+        // URL-safe base64 (no '~', '/', '+', '=') so it survives order_id round-trip.
+        return rtrim(strtr(base64_encode(json_encode($out)), '+/', '-_'), '=');
+    }
+
+    /**
+     * Reverse serializeInvoices().
+     *
+     * @param string $token
+     * @return array
+     */
+    private function unserializeInvoices($token)
+    {
+        $b64 = strtr((string) $token, '-_', '+/');
+        $pad = strlen($b64) % 4;
+        if ($pad) {
+            $b64 .= str_repeat('=', 4 - $pad);
+        }
+        $decoded = json_decode((string) base64_decode($b64), true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
     private function mapStatus($status)
     {
         if (in_array($status, ['paid', 'overpaid', 'settled'], true)) {
             return 'approved';
         }
-        if (in_array($status, ['expired', 'cancelled', 'underpaid'], true)) {
+        if (in_array($status, ['expired', 'cancelled', 'canceled'], true)) {
             return 'declined';
         }
+        // underpaid → keep pending; requires manual review, never auto-decline/approve.
         return 'pending';
     }
 
@@ -202,6 +241,7 @@ class Paygate extends NonmerchantGateway
         ]);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
         $response = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
