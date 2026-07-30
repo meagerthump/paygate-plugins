@@ -1,0 +1,17 @@
+{
+    "legacy_addon_id": "",
+    "title": "Paygate — Crypto Payments",
+    "description": "Accept cryptocurrency payments for user upgrades via Paygate (paygate.love). Non-custodial crypto acquiring: BTC, ETH, USDT and more, priced in your fiat currency.",
+    "version_id": 1000070,
+    "version_string": "1.0.0",
+    "dev": "Paygate",
+    "dev_url": "https://paygate.love",
+    "faq_url": "https://paygate.love/docs",
+    "support_url": "https://paygate.love",
+    "extra_urls": {},
+    "require": {
+        "XF": [2020010, "XenForo 2.2.0+"],
+        "php": ["8.1.0", "PHP 8.1+"]
+    },
+    "icon": ""
+}

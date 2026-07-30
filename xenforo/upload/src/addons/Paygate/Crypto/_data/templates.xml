@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+  <template type="admin" title="payment_profile_paygateCrypto" version_id="1000070" version_string="1.0.0"><![CDATA[<xf:textboxrow name="options[api_key]"
+	value="{$profile.options.api_key}"
+	label="{{ phrase('paygate_crypto_api_key') }}"
+	hint="{{ phrase('required') }}"
+	explain="{{ phrase('paygate_crypto_api_key_explain') }}" />
+
+<xf:textboxrow name="options[api_secret]"
+	value="{$profile.options.api_secret}"
+	type="password"
+	label="{{ phrase('paygate_crypto_api_secret') }}"
+	hint="{{ phrase('required') }}"
+	explain="{{ phrase('paygate_crypto_api_secret_explain') }}" />
+
+<xf:textboxrow name="options[base_url]"
+	value="{$profile.options.base_url}"
+	label="{{ phrase('paygate_crypto_base_url') }}"
+	placeholder="https://paygate.love"
+	explain="{{ phrase('paygate_crypto_base_url_explain') }}" />]]></template>
+</templates>
