@@ -1,0 +1,6 @@
+{
+    "paygateGateway": {
+        "type": "C",
+        "class": "\\IPS\\nexus\\Gateway"
+    }
+}

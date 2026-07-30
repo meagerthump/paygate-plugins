@@ -1,0 +1,9 @@
+{
+    "front": {
+        "webhook": {
+            "default_controller": "webhook",
+            "protected": false,
+            "default": null
+        }
+    }
+}
