@@ -1,0 +1,7 @@
+name: Paygate Crypto
+type: module
+description: 'Accept cryptocurrency payments via the Paygate off-site redirect gateway.'
+package: Commerce (contrib)
+core_version_requirement: ^10 || ^11
+dependencies:
+  - 'commerce:commerce_payment'

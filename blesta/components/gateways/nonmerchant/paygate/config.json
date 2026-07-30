@@ -1,8 +1,8 @@
 {
     "name": "Paygate.name",
     "description": "Paygate.description",
-    "version": "1.0.0",
-    "logo": "views/default/images/logo.png",
+    "version": "1.0.1",
+    "icon": "bi-currency-bitcoin",
     "authors": [
         {
             "name": "Paygate",

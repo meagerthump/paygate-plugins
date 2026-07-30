@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension version="3.1" type="plugin" group="vmpayment" method="upgrade">
+    <name>VM Payment - Paygate</name>
+    <creationDate>2026</creationDate>
+    <author>Paygate</author>
+    <authorUrl>https://paygate.love</authorUrl>
+    <copyright>Copyright (C) 2026 Paygate. All rights reserved.</copyright>
+    <license>http://www.gnu.org/licenses/gpl-3.0.html GNU/GPL v3</license>
+    <version>1.0.0</version>
+    <description>Paygate crypto payment plugin for VirtueMart 3.x / 4.x. Redirects the shopper to a Paygate hosted checkout and confirms the order via a signed webhook.</description>
+
+    <files>
+        <filename plugin="paygate">paygate.php</filename>
+        <folder>language</folder>
+    </files>
+
+    <languages folder="language">
+        <language tag="en-GB">en-GB/en-GB.plg_vmpayment_paygate.ini</language>
+        <language tag="en-GB">en-GB/en-GB.plg_vmpayment_paygate.sys.ini</language>
+    </languages>
+
+    <vmconfig>
+        <fields name="params">
+            <fieldset name="basic" addfieldpath="/administrator/components/com_virtuemart/fields">
+
+                <field type="vmtitle" default="VMPAYMENT_PAYGATE_SETUP_SECTION"
+                       description="VMPAYMENT_PAYGATE_SETUP_DESC"/>
+
+                <field name="base_url" type="text" default="https://paygate.love"
+                       label="VMPAYMENT_PAYGATE_BASE_URL"
+                       description="VMPAYMENT_PAYGATE_BASE_URL_DESC" size="50"/>
+                <field name="api_key" type="text"
+                       label="VMPAYMENT_PAYGATE_API_KEY"
+                       description="VMPAYMENT_PAYGATE_API_KEY_DESC" size="50"/>
+                <field name="api_secret" type="password"
+                       label="VMPAYMENT_PAYGATE_API_SECRET"
+                       description="VMPAYMENT_PAYGATE_API_SECRET_DESC" size="50"/>
+
+                <!-- Payment to order-state mapping -->
+                <field type="vmtitle" default="VMPAYMENT_PAYGATE_ORDERSTATES_SECTION"
+                       description="VMPAYMENT_PAYGATE_ORDERSTATES_SECTION_DESC"/>
+
+                <field name="status_pending" type="vmorderstate" scope="com_virtuemart" default="P"
+                       label="VMPAYMENT_PAYGATE_STATUS_PENDING"/>
+                <field name="status_success" type="vmorderstate" scope="com_virtuemart" default="C"
+                       label="VMPAYMENT_PAYGATE_STATUS_SUCCESS"/>
+                <field name="status_hold" type="vmorderstate" scope="com_virtuemart" default="U"
+                       label="VMPAYMENT_PAYGATE_STATUS_HOLD"/>
+                <field name="status_cancelled" type="vmorderstate" scope="com_virtuemart" default="X"
+                       label="VMPAYMENT_PAYGATE_STATUS_CANCELLED"/>
+
+                <!-- Restrictions -->
+                <field type="vmtitle" default="VMPAYMENT_PAYGATE_RESTRICTIONS_SECTION"/>
+                <field name="countries" type="vmcountries" scope="com_virtuemart" default=""
+                       label="VMPAYMENT_PAYGATE_COUNTRIES" description="VMPAYMENT_PAYGATE_COUNTRIES_DESC"/>
+                <field name="min_amount" type="text" label="VMPAYMENT_PAYGATE_MIN_AMOUNT"
+                       description="VMPAYMENT_PAYGATE_MIN_AMOUNT_TIP"/>
+                <field name="max_amount" type="text" label="VMPAYMENT_PAYGATE_MAX_AMOUNT"
+                       description="VMPAYMENT_PAYGATE_MAX_AMOUNT_TIP"/>
+
+                <!-- Fees -->
+                <field type="vmtitle" default="VMPAYMENT_PAYGATE_FEE_SECTION"/>
+                <field name="cost_per_transaction" type="text" label="VMPAYMENT_PAYGATE_COST_PER_TRANSACTION"
+                       description="VMPAYMENT_PAYGATE_COST_PER_TRANSACTION_EXPLAIN"/>
+                <field name="cost_percent_total" type="text" label="VMPAYMENT_PAYGATE_COST_PERCENT_TOTAL"
+                       description="VMPAYMENT_PAYGATE_COST_PERCENT_TOTAL_EXPLAIN"/>
+                <field name="tax_id" type="vmtaxes" scope="com_virtuemart" label="VMPAYMENT_PAYGATE_TAX"
+                       description="VMPAYMENT_PAYGATE_TAX_DESC"/>
+
+                <!-- Logos -->
+                <field name="payment_logos" type="vmfiles" label="VMPAYMENT_PAYGATE_LOGOS"
+                       description="VMPAYMENT_PAYGATE_LOGOS_DESC"
+                       directory="/images/stories/virtuemart/payment"
+                       default="default" hide_default="1" hide_none="1"
+                       stripext="0" exclude="^_"/>
+            </fieldset>
+        </fields>
+    </vmconfig>
+</extension>
