@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: wa-plugins/payment/paygate\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ru_RU\n"
+"Plural-Forms: nplurals=3; plural=((((n%10)==1)&&((n%100)!=11))?(0):(((((n%10)>=2)&&((n%10)<=4))&&(((n%100)<10)||((n%100)>=20)))?(1):2));\n"
+
+msgid "Paygate"
+msgstr "Paygate"
+
+msgid "Cryptocurrency payments via Paygate (paygate.love)"
+msgstr "Приём криптовалютных платежей через Paygate (paygate.love)"
+
+msgid "API key"
+msgstr "API-ключ"
+
+msgid "Your Paygate API key (merchant dashboard → API)"
+msgstr "Ваш API-ключ Paygate (кабинет мерчанта → API)"
+
+msgid "Webhook secret"
+msgstr "Секрет вебхуков"
+
+msgid "Secret used to verify HMAC-SHA256 webhook signatures"
+msgstr "Секрет для проверки HMAC-SHA256-подписи вебхуков"
+
+msgid "API base URL"
+msgstr "Базовый URL API"
+
+msgid "Paygate API base URL. Leave default unless self-hosting"
+msgstr "Базовый URL API Paygate. Оставьте по умолчанию, если не используете собственный сервер"
+
+msgid "Redirecting to secure Paygate checkout page..."
+msgstr "Перенаправление на защищённую страницу оплаты Paygate..."
+
+msgid "Pay with cryptocurrency via Paygate"
+msgstr "Оплатить криптовалютой через Paygate"
+
+msgid "Underpaid invoice — manual review required"
+msgstr "Счёт оплачен не полностью — требуется ручная проверка"
+
+msgid "Invoice status: %s"
+msgstr "Статус счёта: %s"

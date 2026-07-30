@@ -1,0 +1,12 @@
+<div id="paygate-payment">
+{if $auto_submit}
+    <i class="icon16 loading"></i> <em>{$plugin->_w('Redirecting to secure Paygate checkout page...')}</em>
+    <br /><br />
+    <script type="text/javascript">
+    setTimeout(function () {
+        window.top.location.href = {$checkout_url|json_encode};
+    }, 2000);
+    </script>
+{/if}
+    <a href="{$checkout_url|escape}" target="_top" class="button">{$plugin->_w('Pay with cryptocurrency via Paygate')|escape}</a>
+</div>
