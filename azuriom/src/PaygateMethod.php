@@ -28,7 +28,9 @@ class PaygateMethod extends PaymentMethod
     {
         $payment = $this->createPayment($cart, $amount, $currency);
 
-        $response = Http::withHeaders([
+        $response = Http::timeout(30)
+            ->connectTimeout(10)
+            ->withHeaders([
             'X-Api-Key' => $this->gateway->data['api_key'],
         ])->post($this->baseUrl().'/v1/checkouts', [
             'amount' => number_format($amount, 2, '.', ''),
@@ -67,10 +69,18 @@ class PaygateMethod extends PaymentMethod
     {
         $content = $request->getContent();
         $signature = $request->header('X-Signature');
+        $apiSecret = (string) ($this->gateway->data['api_secret'] ?? '');
 
-        $expected = hash_hmac('sha256', $content, $this->gateway->data['api_secret']);
+        if ($apiSecret === '') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Gateway is not configured',
+            ], 401);
+        }
 
-        if ($signature === null || ! hash_equals($expected, $signature)) {
+        $expected = hash_hmac('sha256', $content, $apiSecret);
+
+        if ($signature === null || ! hash_equals($expected, strtolower(trim($signature)))) {
             return response()->json([
                 'status' => false,
                 'message' => 'Invalid signature',
@@ -101,6 +111,39 @@ class PaygateMethod extends PaymentMethod
             case 'paid':
             case 'overpaid':
             case 'settled':
+                if ($payment->gateway_type !== $this->id) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Payment does not belong to this gateway',
+                    ], 400);
+                }
+
+                if ($payment->isCompleted()) {
+                    return response()->json([
+                        'status' => true,
+                        'message' => 'Payment already completed',
+                    ]);
+                }
+
+                if (! $payment->isPending()) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Payment is not pending',
+                    ], 400);
+                }
+
+                $invoiceAmount = $invoice['amount_expected'] ?? $invoice['amount'] ?? null;
+
+                if ($invoiceAmount === null
+                    || number_format((float) $invoiceAmount, 2, '.', '') !== number_format((float) $payment->price, 2, '.', '')) {
+                    logger()->warning("[Shop] Paygate invoice {$invoice['id']} amount mismatch for payment #{$payment->id}.");
+
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Invoice amount does not match the payment amount',
+                    ], 400);
+                }
+
                 // processPayment() is idempotent: already completed payments return a 200 without redelivery.
                 return $this->processPayment($payment, $invoice['id']);
             case 'underpaid':
@@ -114,6 +157,7 @@ class PaygateMethod extends PaymentMethod
                 ]);
             case 'expired':
             case 'cancelled':
+            case 'canceled':
                 if ($payment->isCompleted()) {
                     return response()->json([
                         'status' => true,

@@ -37,26 +37,37 @@ class PaygateWebhookModuleFrontController extends ModuleFrontController
         }
 
         $status = isset($invoice['status']) ? (string) $invoice['status'] : '';
-        $current = (int) $order->getCurrentState();
         $paidState = (int) Configuration::get('PS_OS_PAYMENT');
+        // History-based paid check: never downgrade an order that was ever paid,
+        // even if an admin has since moved it to another state.
+        $hasBeenPaid = (bool) $order->hasBeenPaid();
         $success = ['paid', 'overpaid', 'settled'];
 
         if (in_array($status, $success, true)) {
             // Idempotent: only accept once.
-            if ($current !== $paidState) {
+            if (!$hasBeenPaid) {
                 $order->setCurrentState($paidState);
             }
         } elseif ($status === 'underpaid') {
-            if ($current !== $paidState) {
-                $order->setCurrentState((int) Configuration::get('PS_OS_ERROR'));
-            }
+            // Leave the order in its current state; flag for manual review via a private note.
+            $this->addPrivateOrderNote($order, 'Paygate: underpaid — manual review');
         } elseif (in_array($status, ['expired', 'cancelled', 'canceled'], true)) {
-            if ($current !== $paidState) {
+            if (!$hasBeenPaid) {
                 $order->setCurrentState((int) Configuration::get('PS_OS_CANCELED'));
             }
         }
 
         $this->respond(200, 'ok');
+    }
+
+    /** Attach a private (staff-only) message to the order so admins see it. */
+    private function addPrivateOrderNote($order, $text)
+    {
+        $msg = new Message();
+        $msg->id_order = (int) $order->id;
+        $msg->message = $text;
+        $msg->private = 1;
+        $msg->add();
     }
 
     private function respond($code, $message)

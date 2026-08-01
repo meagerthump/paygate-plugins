@@ -229,8 +229,7 @@ class _Paygate extends \IPS\nexus\Gateway
      */
     protected function formatAmount( \IPS\nexus\Money $money )
     {
-        $decimals = \IPS\nexus\Money::numberOfDecimalsForCurrency( $money->currency );
-        return \number_format( (float) (string) $money->amount, $decimals, '.', '' );
+        return \number_format( (float) (string) $money->amount, 2, '.', '' );
     }
 
     /**

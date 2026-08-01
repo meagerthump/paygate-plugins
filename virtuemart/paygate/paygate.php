@@ -221,7 +221,7 @@ class plgVmPaymentPaygate extends vmPSPlugin
             . htmlspecialchars(vmText::_('VMPAYMENT_PAYGATE_CONTINUE'), ENT_QUOTES, 'UTF-8')
             . '" /></noscript>' . "\n";
         $html .= '</form>' . "\n";
-        $html .= '<script type="text/javascript">window.location.href = ' . json_encode($checkout_url) . ';</script>' . "\n";
+        $html .= '<script type="text/javascript">window.location.href = ' . json_encode($checkout_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>' . "\n";
 
         return $html;
     }
@@ -277,7 +277,14 @@ class plgVmPaymentPaygate extends vmPSPlugin
             $payment_table = $this->getDataByInvoiceId($invoice_id);
         }
         if (!$payment_table && $order_ref !== '') {
-            $payment_table = $this->getDataByOrderNumber($order_ref);
+            $candidate = $this->getDataByOrderNumber($order_ref);
+            // Only accept the fallback match if the row belongs to this payment
+            // method and is not already bound to a different Paygate invoice.
+            if ($candidate
+                && (int) $candidate->virtuemart_paymentmethod_id === (int) $pm_id
+                && (empty($candidate->paygate_invoice_id) || $candidate->paygate_invoice_id === $invoice_id)) {
+                $payment_table = $candidate;
+            }
         }
         if (!$payment_table) {
             $this->logInfo('Paygate: no matching order for invoice ' . $invoice_id . ' / ' . $order_ref, 'error');
@@ -302,7 +309,8 @@ class plgVmPaymentPaygate extends vmPSPlugin
         // Once a success status is stored, ignore any later hold/cancel webhook.
         if ($this->isSuccessStatus(strtolower((string) $payment_table->paygate_invoice_status))
             && !$this->isSuccessStatus($invoice_status)) {
-            $this->updatePluginRow($payment_table, $invoice_id, $invoice_status);
+            // Do NOT overwrite the stored success status: a later, different
+            // non-success webhook would otherwise bypass this guard.
             $this->respondOk('already paid, not downgrading');
             return true;
         }
@@ -418,6 +426,7 @@ class plgVmPaymentPaygate extends vmPSPlugin
             CURLOPT_POSTFIELDS     => $body,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 30,
+            CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_HTTPHEADER     => array(
                 'Content-Type: application/json',
                 'Accept: application/json',

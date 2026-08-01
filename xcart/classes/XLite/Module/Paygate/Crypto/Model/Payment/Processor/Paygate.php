@@ -180,8 +180,19 @@ class Paygate extends \XLite\Model\Payment\Base\WebBased
         $this->setDetail('paygate_invoice_id', (string) $invoice['id'], 'Paygate invoice ID');
         $this->setDetail('paygate_status', (string) $invoice['status'], 'Paygate invoice status');
 
-        // Idempotency: never touch a finished transaction
-        if ($this->isTransactionFinished($transaction)) {
+        $isSuccessStatus = in_array(
+            $invoice['status'],
+            array('paid', 'overpaid', 'settled'),
+            true
+        );
+
+        // Idempotency: never touch a finished transaction. Exception: a
+        // signature-verified success webhook may complete a transaction that
+        // was set FAILED by the customer's "?cancel" return — the on-chain
+        // payment is authoritative over the customer's browser navigation.
+        if ($this->isTransactionFinished($transaction)
+            && !($isSuccessStatus && $transaction::STATUS_FAILED === $transaction->getStatus())
+        ) {
             return;
         }
 
@@ -202,6 +213,7 @@ class Paygate extends \XLite\Model\Payment\Base\WebBased
 
             case 'expired':
             case 'cancelled':
+            case 'canceled':
                 $status = $transaction::STATUS_FAILED;
                 $this->transaction->setNote('Payment ' . $invoice['status']);
                 break;
@@ -319,7 +331,9 @@ HTML;
             CURLOPT_POSTFIELDS     => json_encode($payload),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 30,
+            CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER     => array(
                 'Content-Type: application/json',
                 'X-Api-Key: ' . $this->getSetting('api_key'),

@@ -72,7 +72,7 @@ class Paygate extends Gateway
      */
     public function pay(Invoice $invoice, $total)
     {
-        $response = Http::withHeaders([
+        $response = Http::timeout(30)->connectTimeout(10)->withHeaders([
             'X-Api-Key' => $this->config('api_key'),
             'Content-Type' => 'application/json',
         ])->post($this->baseUrl() . '/v1/checkouts', [

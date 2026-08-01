@@ -189,18 +189,50 @@ class vB_PaidSubscriptionMethod_paygate extends vB_PaidSubscriptionMethod
 			return false;
 		}
 
-		// Amount/currency for the transaction log + admin notification email.
-		if (isset($invoice['amount']))
-		{
-			$this->paymentinfo['amount'] = floatval($invoice['amount']);
-		}
+		// Currency reported by Paygate (quote currency of the invoice)
+		$invoice_currency = '';
 		if (!empty($invoice['quote_currency']))
 		{
-			$this->paymentinfo['currency'] = strtolower((string) $invoice['quote_currency']);
+			$invoice_currency = strtolower((string) $invoice['quote_currency']);
 		}
 		else if (!empty($invoice['currency']))
 		{
-			$this->paymentinfo['currency'] = strtolower((string) $invoice['currency']);
+			$invoice_currency = strtolower((string) $invoice['currency']);
+		}
+
+		// Verify the invoice amount/currency against the configured
+		// subscription cost (same check as the stock PayPal class).
+		$subscription = $this->registry->db->query_first("
+			SELECT cost
+			FROM " . TABLE_PREFIX . "subscription
+			WHERE subscriptionid = " . intval($this->paymentinfo['subscriptionid']) . "
+		");
+		$costs = !empty($subscription['cost']) ? unserialize($subscription['cost']) : false;
+		$expected_cost = (is_array($costs) AND isset($costs["{$this->paymentinfo['subscriptionsubid']}"]['cost'][strtoupper($invoice_currency)]))
+			? floatval($costs["{$this->paymentinfo['subscriptionsubid']}"]['cost'][strtoupper($invoice_currency)])
+			: false;
+
+		$amount_expected = isset($invoice['amount_expected']) ? floatval($invoice['amount_expected']) : false;
+
+		if ($expected_cost === false OR $amount_expected === false
+			OR number_format($amount_expected, 2, '.', '') !== number_format($expected_cost, 2, '.', ''))
+		{
+			$this->error_code = 'invalid_payment_amount';
+			return false;
+		}
+
+		// Amount/currency for the transaction log + admin notification email.
+		if (isset($invoice['amount_received']))
+		{
+			$this->paymentinfo['amount'] = floatval($invoice['amount_received']);
+		}
+		else
+		{
+			$this->paymentinfo['amount'] = $amount_expected;
+		}
+		if ($invoice_currency !== '')
+		{
+			$this->paymentinfo['currency'] = $invoice_currency;
 		}
 
 		switch ($status)

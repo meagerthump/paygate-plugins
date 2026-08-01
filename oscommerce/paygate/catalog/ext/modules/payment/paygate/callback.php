@@ -56,7 +56,12 @@
 
   if ($orders_id < 1) {
     // Order not created yet (customer has not returned to the store) or
-    // unknown reference. Answer non-2xx so Paygate retries the webhook.
+    // unknown reference. If this is a verified payment, persist the event so
+    // the merchant can reconcile it manually, then answer non-2xx so Paygate
+    // retries the webhook for a while.
+    if (in_array($status, array('paid', 'overpaid', 'settled'))) {
+      paygate_record_pending_payment($ref, $invoice_id, $invoice, $raw);
+    }
     paygate_respond('HTTP/1.1 409 Conflict', 'order not found yet');
   }
 
@@ -77,7 +82,14 @@
   $current_status = (int)$order_row['orders_status'];
 
   $paid_status_id = (defined('MODULE_PAYMENT_PAYGATE_ORDER_STATUS_ID') && ((int)MODULE_PAYMENT_PAYGATE_ORDER_STATUS_ID > 0)) ? (int)MODULE_PAYMENT_PAYGATE_ORDER_STATUS_ID : 2;
+  // Never-downgrade guard: treat the order as paid if it is at the paid
+  // status now OR was ever moved through it (an admin may have progressed a
+  // paid order to Delivered etc. before a late expired/cancelled webhook).
   $already_paid = ($current_status == $paid_status_id);
+  if (!$already_paid) {
+    $paid_history_query = tep_db_query("select orders_status_history_id from " . TABLE_ORDERS_STATUS_HISTORY . " where orders_id = '" . (int)$orders_id . "' and orders_status_id = '" . (int)$paid_status_id . "' limit 1");
+    $already_paid = (tep_db_num_rows($paid_history_query) > 0);
+  }
 
   if (in_array($status, array('paid', 'overpaid', 'settled'))) {
     paygate_set_status($orders_id, $paid_status_id, 'Paygate: payment ' . $status . ' [invoice ' . $invoice_id . ']', true);
@@ -91,7 +103,7 @@
       paygate_set_status($orders_id, $target, 'Paygate: payment UNDERPAID — manual review required [invoice ' . $invoice_id . ']', false);
     }
     paygate_respond('HTTP/1.1 200 OK', 'ok');
-  } elseif (in_array($status, array('expired', 'cancelled'))) {
+  } elseif (in_array($status, array('expired', 'cancelled', 'canceled'))) {
     if (!$already_paid) {
       $cancel_status_id = paygate_find_status_id('Cancelled');
       $target = ($cancel_status_id > 0) ? $cancel_status_id : $current_status;
@@ -114,6 +126,31 @@
                             'comments' => $comment);
 
     tep_db_perform(TABLE_ORDERS_STATUS_HISTORY, $sql_data_array);
+  }
+
+  function paygate_record_pending_payment($ref, $invoice_id, $invoice, $raw) {
+    tep_db_query("create table if not exists paygate_pending_payments (
+                    id int not null auto_increment,
+                    ref varchar(64) not null,
+                    invoice_id varchar(64) not null,
+                    amount varchar(32) not null default '',
+                    currency varchar(16) not null default '',
+                    raw_payload text,
+                    created_at datetime not null,
+                    primary key (id),
+                    key idx_invoice (invoice_id)
+                  )");
+
+    // One row per invoice: skip if this event was already recorded.
+    $exists_query = tep_db_query("select id from paygate_pending_payments where invoice_id = '" . tep_db_input($invoice_id) . "' limit 1");
+    if (tep_db_num_rows($exists_query) > 0) {
+      return;
+    }
+
+    $amount = isset($invoice['amount_received']) ? (string)$invoice['amount_received'] : (isset($invoice['amount']) ? (string)$invoice['amount'] : '');
+    $currency = isset($invoice['quote_currency']) ? (string)$invoice['quote_currency'] : '';
+
+    tep_db_query("insert into paygate_pending_payments (ref, invoice_id, amount, currency, raw_payload, created_at) values ('" . tep_db_input($ref) . "', '" . tep_db_input($invoice_id) . "', '" . tep_db_input($amount) . "', '" . tep_db_input($currency) . "', '" . tep_db_input($raw) . "', now())");
   }
 
   function paygate_find_status_id($name) {

@@ -14,7 +14,7 @@ class ControllerExtensionPaymentPaygate extends Controller {
 		$this->load->language('extension/payment/paygate');
 		$data['button_confirm'] = $this->language->get('button_confirm');
 		$data['text_confirm']   = $this->language->get('text_confirm');
-		$data['action']         = $this->url->link('extension/payment/paygate.confirm', '', true);
+		$data['action']         = $this->url->link('extension/payment/paygate/confirm', '', true);
 		return $this->load->view('extension/payment/paygate', $data);
 	}
 
@@ -64,19 +64,14 @@ class ControllerExtensionPaymentPaygate extends Controller {
 			$base = 'https://paygate.love';
 		}
 
-		// Charge the customer in the currency they saw (order currency), 2+ decimals.
-		$amount = $this->currency->format(
-			$order_info['total'],
-			$order_info['currency_code'],
-			$order_info['currency_value'],
-			false
-		);
+		// Charge the customer in the currency they saw (order currency), 2 decimals.
+		$amount = number_format($order_info['total'] * $order_info['currency_value'], 2, '.', '');
 
 		$body = json_encode(array(
 			'amount'         => (string) $amount,
 			'quote_currency' => $order_info['currency_code'],
 			'order_id'       => (string) $order_info['order_id'],
-			'callback_url'   => HTTPS_CATALOG . 'index.php?route=extension/payment/paygate.callback',
+			'callback_url'   => HTTPS_SERVER . 'index.php?route=extension/payment/paygate/callback',
 			'success_url'    => $this->url->link('checkout/success', '', true),
 		));
 
@@ -138,19 +133,32 @@ class ControllerExtensionPaymentPaygate extends Controller {
 		$complete   = (int) $this->config->get('payment_paygate_complete_status_id');
 		$hold       = (int) $this->config->get('payment_paygate_hold_status_id');
 		$cancel     = (int) $this->config->get('payment_paygate_cancel_status_id');
+		$initial    = (int) $this->config->get('payment_paygate_order_status_id');
 		$success    = array('paid', 'overpaid', 'settled');
 
+		// Never downgrade: check the full status history for the paid status,
+		// not just the current status (an admin may have moved the order on).
+		$history  = $this->db->query("SELECT order_status_id FROM `" . DB_PREFIX . "order_history` WHERE order_id = '" . (int) $order_id . "'");
+		$was_paid = false;
+		foreach ($history->rows as $row) {
+			if ((int) $row['order_status_id'] === $complete) {
+				$was_paid = true;
+				break;
+			}
+		}
+
 		if (in_array($status, $success, true)) {
-			// Idempotent: only advance if not already marked paid.
-			if ($current !== $complete) {
+			// Idempotent: only advance if never marked paid before.
+			if (!$was_paid) {
 				$this->model_checkout_order->addOrderHistory($order_id, $complete, 'Paygate crypto payment ' . $status . ' (invoice ' . $invoice_id . ').', true);
 			}
 		} elseif ($status === 'underpaid') {
-			if ($current !== $complete) {
+			if (!$was_paid && $current !== $complete) {
 				$this->model_checkout_order->addOrderHistory($order_id, $hold, 'Paygate: crypto payment underpaid — manual review required.', false);
 			}
 		} elseif (in_array($status, array('expired', 'cancelled', 'canceled'), true)) {
-			if ($current !== $complete) {
+			// Only cancel orders still awaiting payment; never touch paid/processed ones.
+			if (!$was_paid && $current === $initial) {
 				$this->model_checkout_order->addOrderHistory($order_id, $cancel, 'Paygate: crypto invoice ' . $status . '.', false);
 			}
 		}

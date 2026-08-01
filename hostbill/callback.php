@@ -43,10 +43,35 @@ $status     = isset( $invoice['status'] ) ? strtolower( (string) $invoice['statu
 $trans_id   = isset( $invoice['id'] ) ? (string) $invoice['id'] : (string) $invoice['order_id'];
 $success    = array( 'paid', 'overpaid', 'settled' );
 
+// Underpayment needs a human decision — leave a note on the invoice so it
+// surfaces for review instead of vanishing with a bare 200.
+if ( $invoice_id > 0 && 'underpaid' === $status ) {
+	paygate_hb_api(
+		$cfg,
+		'addInvoiceNote',
+		array(
+			'id'   => $invoice_id,
+			'note' => 'Paygate: crypto payment UNDERPAID (tx ' . $trans_id . ') — review before crediting.',
+		)
+	);
+	http_response_code( 200 );
+	die( 'underpaid-noted' );
+}
+
 if ( $invoice_id <= 0 || ! in_array( $status, $success, true ) ) {
 	// Non-terminal / non-success event: acknowledge without recording.
 	http_response_code( 200 );
 	die( 'ok' );
+}
+
+// Serialize processing per transaction: two concurrent deliveries of the same
+// webhook must not both pass the duplicate scan below (TOCTOU → double credit).
+$lock_path = sys_get_temp_dir() . '/paygate_hb_' . sha1( $trans_id ) . '.lock';
+$lock_fp   = fopen( $lock_path, 'c' );
+if ( false === $lock_fp || ! flock( $lock_fp, LOCK_EX | LOCK_NB ) ) {
+	// A twin request is already recording this payment — ACK and let it finish.
+	http_response_code( 200 );
+	die( 'in-progress' );
 }
 
 $amount = ( isset( $invoice['amount_received'] ) && '' !== $invoice['amount_received'] )

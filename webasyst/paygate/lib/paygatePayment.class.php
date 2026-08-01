@@ -257,11 +257,17 @@ class paygatePayment extends waPayment implements waIPayment
         $transaction_data['native_id'] = $native_id;
         $transaction_data['type'] = self::OPERATION_AUTH_CAPTURE;
 
-        if (isset($invoice['amount'])) {
-            $transaction_data['amount'] = $invoice['amount'];
+        // The webhook reports amount_received / amount_expected (there is no
+        // plain "amount" field): prefer what was actually received.
+        if (isset($invoice['amount_received']) && strlen((string)$invoice['amount_received'])) {
+            $transaction_data['amount'] = $invoice['amount_received'];
+        } elseif (isset($invoice['amount_expected'])) {
+            $transaction_data['amount'] = $invoice['amount_expected'];
         }
         if (isset($invoice['quote_currency'])) {
             $transaction_data['currency_id'] = $invoice['quote_currency'];
+        } elseif (isset($invoice['currency'])) {
+            $transaction_data['currency_id'] = $invoice['currency'];
         }
 
         return $transaction_data;

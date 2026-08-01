@@ -105,6 +105,7 @@ class _webhook extends \IPS\Dispatcher\Controller
 
                 case 'expired':
                 case 'cancelled':
+                case 'canceled':
                     $this->applyRefusedTransition( $transaction, $status );
                     break;
 
@@ -184,6 +185,22 @@ class _webhook extends \IPS\Dispatcher\Controller
     protected function applyPaidTransition( \IPS\nexus\Transaction $transaction )
     {
         if ( $this->isTerminalStatus( $transaction->status ) )
+        {
+            return;
+        }
+
+        /* Guard against concurrent double-capture: re-fetch the current
+           status from the database immediately before the state change */
+        try
+        {
+            $fresh = \IPS\nexus\Transaction::load( $transaction->id );
+            if ( $this->isTerminalStatus( $fresh->status ) )
+            {
+                return;
+            }
+            $transaction = $fresh;
+        }
+        catch ( \OutOfRangeException $e )
         {
             return;
         }

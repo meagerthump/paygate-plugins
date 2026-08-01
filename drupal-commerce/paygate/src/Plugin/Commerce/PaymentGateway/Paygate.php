@@ -130,6 +130,12 @@ class Paygate extends OffsitePaymentGatewayBase {
       $logger->warning('Paygate webhook: order @id not found.', ['@id' => $order_id]);
       return new Response('Order not found', 404);
     }
+    // Only act on orders that actually use this payment gateway.
+    if ($order->get('payment_gateway')->isEmpty()
+      || $order->get('payment_gateway')->target_id !== $this->parentEntity->id()) {
+      $logger->warning('Paygate webhook: order @id does not belong to this gateway.', ['@id' => $order_id]);
+      return new Response('Order not found', 404);
+    }
 
     $payment_storage = $this->entityTypeManager->getStorage('commerce_payment');
 
@@ -168,7 +174,13 @@ class Paygate extends OffsitePaymentGatewayBase {
         break;
 
       case 'underpaid':
-        $logger->notice('Paygate invoice @id for order @order is underpaid; leaving order pending.', [
+        // Leave a visible trace for admins: record the remote state on the
+        // payment (if one exists) in addition to the log entry.
+        if ($payment) {
+          $payment->setRemoteState($status);
+          $payment->save();
+        }
+        $logger->warning('Paygate invoice @id for order @order is underpaid; manual review required, leaving order pending.', [
           '@id' => $remote_id,
           '@order' => $order_id,
         ]);
@@ -176,6 +188,7 @@ class Paygate extends OffsitePaymentGatewayBase {
 
       case 'expired':
       case 'cancelled':
+      case 'canceled':
         if ($payment) {
           $payment->setState('voided');
           $payment->setRemoteState($status);

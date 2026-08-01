@@ -34,4 +34,8 @@ return array(
 	// Where to send the customer after they return from checkout.
 	// {INVOICE} is replaced with the HostBill invoice id.
 	'success_url' => 'https://billing.example.com/clientarea.php?action=invoices',
+
+	// Optional: explicit public URL of callback.php. Set this when the bridge
+	// sits behind a reverse proxy (auto-detection would produce http://).
+	// 'callback_url' => 'https://billing.example.com/paygate/callback.php',
 );

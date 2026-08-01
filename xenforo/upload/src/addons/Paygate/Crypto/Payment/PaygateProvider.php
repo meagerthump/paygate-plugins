@@ -70,6 +70,14 @@ class PaygateProvider extends AbstractProvider
         return true;
     }
 
+    /**
+     * @return string
+     */
+    public function getCallbackUrl()
+    {
+        return \XF::options()->boardUrl . '/payment_callback.php?_xfProvider=' . $this->providerId;
+    }
+
     protected function getBaseUrl(PaymentProfile $paymentProfile): string
     {
         $baseUrl = trim((string) ($paymentProfile->options['base_url'] ?? ''));
@@ -212,7 +220,7 @@ class PaygateProvider extends AbstractProvider
 
         $rawBody = $request->getInputRaw();
         $state->inputRaw = $rawBody;
-        $state->signature = trim((string) $request->getServer('HTTP_X_SIGNATURE'));
+        $state->signature = strtolower(trim((string) $request->getServer('HTTP_X_SIGNATURE')));
 
         $payload = json_decode($rawBody, true);
         $invoice = (is_array($payload) && isset($payload['invoice']) && is_array($payload['invoice']))
@@ -327,6 +335,7 @@ class PaygateProvider extends AbstractProvider
 
             case 'expired':
             case 'cancelled':
+            case 'canceled':
                 $state->logType = 'info';
                 $state->logMessage = sprintf(
                     'Invoice %s %s without payment. No action taken.',

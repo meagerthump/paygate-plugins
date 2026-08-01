@@ -146,7 +146,7 @@ class WC_Gateway_Paygate extends WC_Payment_Gateway {
 		$merchant_order_id = $order->get_order_key();
 
 		$body = array(
-			'amount'         => wc_format_decimal( $order->get_total(), wc_get_price_decimals() ),
+			'amount'         => number_format( (float) $order->get_total(), 2, '.', '' ),
 			'quote_currency' => $order->get_currency(),
 			'order_id'       => $merchant_order_id,
 			'callback_url'   => WC()->api_request_url( 'wc_gateway_paygate' ),
@@ -266,7 +266,9 @@ class WC_Gateway_Paygate extends WC_Payment_Gateway {
 				);
 			}
 		} elseif ( 'underpaid' === $status ) {
-			$order->update_status( 'on-hold', __( 'Paygate: crypto payment underpaid. Manual review required.', 'paygate' ) );
+			if ( ! $order->is_paid() ) {
+				$order->update_status( 'on-hold', __( 'Paygate: crypto payment underpaid. Manual review required.', 'paygate' ) );
+			}
 		} elseif ( in_array( $status, array( 'expired', 'cancelled', 'canceled' ), true ) ) {
 			if ( ! $order->is_paid() ) {
 				$order->update_status( 'cancelled', __( 'Paygate: crypto invoice expired/cancelled.', 'paygate' ) );

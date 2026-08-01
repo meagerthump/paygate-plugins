@@ -203,7 +203,9 @@
                                                    'Content-Type: application/json',
                                                    'Accept: application/json'));
       curl_setopt($curl, CURLOPT_TIMEOUT, 30);
+      curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
       curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
       $response = curl_exec($curl);
       $http_code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
       curl_close($curl);

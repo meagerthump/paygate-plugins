@@ -44,29 +44,47 @@ if ( 'paid' === $status ) {
 	exit;
 }
 
-// Amount due — prefer the outstanding balance, fall back to the grand total.
-$amount_raw = null;
-foreach ( array( 'balance', 'due', 'grandtotal', 'total' ) as $k ) {
-	if ( isset( $inv[ $k ] ) && '' !== $inv[ $k ] && (float) $inv[ $k ] > 0 ) {
-		$amount_raw = $inv[ $k ];
+// Amount due — grand total minus applied credit and already-recorded payments.
+// (getInvoiceDetails has no ready "balance" field, so compute it explicitly to
+// avoid re-charging the full total on a partially-paid invoice.)
+$total  = 0.0;
+foreach ( array( 'grandtotal', 'total' ) as $k ) {
+	if ( isset( $inv[ $k ] ) && '' !== $inv[ $k ] ) {
+		$total = (float) $inv[ $k ];
 		break;
 	}
 }
-if ( null === $amount_raw ) {
+$paid = isset( $inv['credit'] ) ? (float) $inv['credit'] : 0.0;
+if ( ! empty( $details['transactions'] ) && is_array( $details['transactions'] ) ) {
+	foreach ( $details['transactions'] as $t ) {
+		if ( isset( $t['in'] ) ) {
+			$paid += (float) $t['in'];
+		} elseif ( isset( $t['amount'] ) ) {
+			$paid += (float) $t['amount'];
+		}
+	}
+}
+$due = round( $total - $paid, 2 );
+if ( $due <= 0 ) {
 	http_response_code( 409 );
 	die( 'This invoice has no outstanding balance.' );
 }
-$amount = number_format( (float) $amount_raw, 2, '.', '' );
+$amount = number_format( $due, 2, '.', '' );
 
 $currency = isset( $inv['currency'] ) && '' !== $inv['currency']
 	? (string) $inv['currency']
 	: ( isset( $cfg['default_currency'] ) ? (string) $cfg['default_currency'] : 'USD' );
 
-// Self-referencing callback URL (same directory as this script).
-$scheme       = ( ! empty( $_SERVER['HTTPS'] ) && 'off' !== $_SERVER['HTTPS'] ) ? 'https' : 'http';
-$host         = isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : '';
-$dir          = rtrim( str_replace( basename( $_SERVER['SCRIPT_NAME'] ), '', $_SERVER['SCRIPT_NAME'] ), '/' );
-$callback_url = $scheme . '://' . $host . $dir . '/callback.php';
+// Callback URL: explicit config wins (reverse proxies can hide the real
+// scheme/host); otherwise self-reference the directory of this script.
+if ( ! empty( $cfg['callback_url'] ) ) {
+	$callback_url = (string) $cfg['callback_url'];
+} else {
+	$scheme       = ( ! empty( $_SERVER['HTTPS'] ) && 'off' !== $_SERVER['HTTPS'] ) ? 'https' : 'http';
+	$host         = isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : '';
+	$dir          = rtrim( str_replace( basename( $_SERVER['SCRIPT_NAME'] ), '', $_SERVER['SCRIPT_NAME'] ), '/' );
+	$callback_url = $scheme . '://' . $host . $dir . '/callback.php';
+}
 $success_url  = str_replace( '{INVOICE}', (string) $invoice_id, (string) $cfg['success_url'] );
 $order_id     = paygate_hb_order_id( $cfg, $invoice_id );
 

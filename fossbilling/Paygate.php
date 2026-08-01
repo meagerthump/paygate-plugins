@@ -170,30 +170,42 @@ class Payment_Adapter_Paygate extends Payment_AdapterAbstract implements Injecti
                     break;
                 }
 
-                // Claim the transaction to guard against concurrent webhook deliveries.
-                if (!$api_admin->invoice_transaction_claim_for_processing(['id' => $id])) {
+                // Guard against concurrent webhook deliveries: re-read the
+                // transaction and skip if a twin request already processed it.
+                $fresh = $api_admin->invoice_transaction_get(['id' => $id]);
+                if (is_array($fresh) && ($fresh['status'] ?? '') === Model_Transaction::STATUS_PROCESSED) {
                     return;
                 }
 
-                $amount = $invoiceService->getTotalWithTax($invoiceModel);
-                $clientId = (int) $invoiceModel->client_id;
-
-                $api_admin->client_balance_add_funds([
-                    'id' => $clientId,
-                    'amount' => $amount,
-                    'description' => 'Paygate transaction ' . ($pgInvoiceId !== '' ? $pgInvoiceId : $id),
-                    'type' => 'Paygate',
-                    'rel_id' => $pgInvoiceId !== '' ? $pgInvoiceId : (string) $id,
-                ]);
-
                 if (!$invoiceService->isInvoiceTypeDeposit($invoiceModel)) {
+                    // Regular invoice: credit the client, then settle with credits.
+                    $amount = $invoiceService->getTotalWithTax($invoiceModel);
+                    $clientId = (int) $invoiceModel->client_id;
+
+                    $api_admin->client_balance_add_funds([
+                        'id' => $clientId,
+                        'amount' => $amount,
+                        'description' => 'Paygate transaction ' . ($pgInvoiceId !== '' ? $pgInvoiceId : $id),
+                        'type' => 'Paygate',
+                        'rel_id' => $pgInvoiceId !== '' ? $pgInvoiceId : (string) $id,
+                    ]);
+
                     if (!$invoiceModel->approved) {
                         $invoiceService->approveInvoice($invoiceModel, ['use_credits' => false]);
                     }
                     $api_admin->invoice_pay_with_credits(['id' => $invoiceId]);
                 } else {
+                    // Deposit invoice: markAsPaid executes the deposit item,
+                    // which itself adds the funds — crediting here too would
+                    // double the client's balance.
                     $invoiceService->markAsPaid($invoiceModel);
                 }
+
+                $api_admin->invoice_transaction_update([
+                    'id' => $id,
+                    'status' => Model_Transaction::STATUS_PROCESSED,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
 
                 break;
 

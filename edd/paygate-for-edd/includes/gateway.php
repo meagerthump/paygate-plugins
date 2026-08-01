@@ -172,16 +172,10 @@ function paygate_edd_process_purchase( $purchase_data ) {
 
 	// Create the pending order (EDD 3.x) or pending payment (EDD < 3.0).
 	if ( paygate_edd_is_orders_schema() ) {
-		$order_args = array(
-			'status'       => 'pending',
-			'gateway'      => PAYGATE_EDD_GATEWAY_ID,
-			'email'        => $purchase_data['user_email'],
-			'currency'     => edd_get_currency(),
-			'payment_key'  => $purchase_data['purchase_key'],
-			'total'        => $purchase_data['price'],
-			'date_created' => $purchase_data['date'],
-		);
-		$order_id     = edd_add_order( $order_args );
+		// edd_build_order() creates the full order with items, customer and
+		// addresses from the checkout purchase data (required for download
+		// grants); edd_add_order() alone would create an empty shell.
+		$order_id     = edd_build_order( $purchase_data );
 		$order_ref_id = $order_id; // Numeric order id used for redirects.
 	} else {
 		$payment_data = array(
@@ -225,7 +219,7 @@ function paygate_edd_process_purchase( $purchase_data ) {
 	);
 
 	$body = array(
-		'amount'         => edd_sanitize_amount( $purchase_data['price'] ),
+		'amount'         => number_format( (float) $purchase_data['price'], 2, '.', '' ),
 		'quote_currency' => edd_get_currency(),
 		'order_id'       => $merchant_order_id,
 		'callback_url'   => esc_url_raw( $listener_url ),
@@ -279,13 +273,13 @@ function paygate_edd_process_purchase( $purchase_data ) {
 		return;
 	}
 
-	// Store the Paygate token/reference for later reconciliation.
-	if ( ! empty( $data['token'] ) ) {
-		$token = sanitize_text_field( (string) $data['token'] );
+	// Store the Paygate checkout id/URL for later reconciliation.
+	if ( ! empty( $data['id'] ) ) {
+		$checkout_id = sanitize_text_field( (string) $data['id'] );
 		if ( function_exists( 'edd_add_order_meta' ) && paygate_edd_is_orders_schema() ) {
-			edd_add_order_meta( $order_id, '_paygate_token', $token );
+			edd_add_order_meta( $order_id, '_paygate_checkout_id', $checkout_id );
 		} elseif ( function_exists( 'edd_update_payment_meta' ) ) {
-			edd_update_payment_meta( $order_id, '_paygate_token', $token );
+			edd_update_payment_meta( $order_id, '_paygate_checkout_id', $checkout_id );
 		}
 	}
 
@@ -454,7 +448,7 @@ function paygate_edd_process_ipn() {
 			$set_pending();
 			$add_note( __( 'Paygate: crypto payment underpaid. Manual review required.', 'paygate-edd' ) );
 		}
-	} elseif ( in_array( $status, array( 'expired', 'cancelled' ), true ) ) {
+	} elseif ( in_array( $status, array( 'expired', 'cancelled', 'canceled' ), true ) ) {
 		if ( ! $is_complete ) {
 			$set_cancelled();
 			$add_note( __( 'Paygate: crypto invoice expired/cancelled.', 'paygate-edd' ) );

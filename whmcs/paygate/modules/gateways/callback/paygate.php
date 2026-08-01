@@ -54,9 +54,16 @@ $order_id   = (string) $invoice['order_id'];
 $parts      = explode( ':', $order_id );
 $invoice_id = (int) end( $parts );
 
-$status  = isset( $invoice['status'] ) ? (string) $invoice['status'] : '';
+$status  = isset( $invoice['status'] ) ? strtolower( (string) $invoice['status'] ) : '';
 $trans_id = isset( $invoice['id'] ) ? (string) $invoice['id'] : $order_id;
 $success = array( 'paid', 'overpaid', 'settled' );
+
+if ( 'underpaid' === $status ) {
+	// Needs a human decision — leave a review trace instead of a silent ACK.
+	logTransaction( $gateway_params['name'], array( 'invoiceid' => $invoice_id, 'transid' => $trans_id, 'status' => $status ), 'Underpaid — review' );
+	http_response_code( 200 );
+	die( 'underpaid-noted' );
+}
 
 if ( ! in_array( $status, $success, true ) ) {
 	// Non-terminal / non-success event: acknowledge without recording payment.
@@ -72,7 +79,15 @@ checkCbTransID( $trans_id );
 
 $amount = isset( $invoice['amount_received'] ) && '' !== $invoice['amount_received']
 	? $invoice['amount_received']
-	: ( isset( $invoice['amount_expected'] ) ? $invoice['amount_expected'] : 0 );
+	: ( isset( $invoice['amount_expected'] ) ? $invoice['amount_expected'] : '' );
+
+// Never pass 0/empty blindly: WHMCS treats an empty amount as "full balance".
+// A success webhook with no amount at all is malformed — reject so Paygate retries.
+if ( '' === $amount || ! is_numeric( $amount ) || (float) $amount <= 0 ) {
+	logTransaction( $gateway_params['name'], array( 'reason' => 'missing amount', 'body' => $raw ), 'Unsuccessful' );
+	http_response_code( 400 );
+	die( 'missing amount' );
+}
 
 addInvoicePayment(
 	$invoice_id,

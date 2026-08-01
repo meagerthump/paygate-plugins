@@ -70,7 +70,12 @@ the customer returns** to `checkout_process.php`:
   never comes back (closed tab, lost session cookie), there is no order for
   the webhook to update. The webhook answers `409` in that case so Paygate
   retries; if the customer never returns, reconcile manually from the Paygate
-  dashboard (the `order_id` reference contains the cartID).
+  dashboard (the `order_id` reference contains the cartID). To make this
+  easier, every verified `paid`/`overpaid`/`settled` webhook that finds no
+  matching order is also stored in the `paygate_pending_payments` table
+  (created automatically: `ref`, `invoice_id`, `amount`, `currency`,
+  `raw_payload`, `created_at`) — check that table periodically and create /
+  update the affected orders by hand.
 - The return trip depends on the customer's **session cookie** surviving the
   external redirect (same limitation as stock `paypal_standard` with `rm=2`).
 - An order created on return is initially unpaid ("awaiting confirmation")

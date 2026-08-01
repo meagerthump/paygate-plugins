@@ -43,17 +43,20 @@ if (defined('PAYMENT_NOTIFICATION')) {
     $status = isset($invoice['status']) ? (string) $invoice['status'] : '';
     $current = isset($order_info['status']) ? (string) $order_info['status'] : '';
     $success = array('paid', 'overpaid', 'settled');
+    // Never downgrade: Processed and Complete are both terminal-paid states.
+    $paid_like = in_array($current, array('P', 'C'), true);
 
     if (in_array($status, $success, true)) {
-        if ($current !== 'P') { // idempotent: only accept once
+        if (!$paid_like) { // idempotent: only accept once
             fn_change_order_status($out_order_id, 'P');
         }
     } elseif ($status === 'underpaid') {
-        if ($current !== 'P') {
+        if (!$paid_like) {
             fn_change_order_status($out_order_id, 'I'); // Incomplete — manual review
         }
     } elseif (in_array($status, array('expired', 'cancelled', 'canceled'), true)) {
-        if ($current !== 'P') {
+        // Only fail orders still awaiting payment (Open/Incomplete).
+        if (!$paid_like && in_array($current, array('O', 'I'), true)) {
             fn_change_order_status($out_order_id, 'F'); // Failed
         }
     }
@@ -73,9 +76,9 @@ if (defined('PAYMENT_NOTIFICATION')) {
     if ($api_key !== '') {
         $body = json_encode(array(
             'amount' => number_format((float) $order_info['total'], 2, '.', ''),
-            'quote_currency' => isset($order_info['secondary_currency']) ? $order_info['secondary_currency'] : CART_PRIMARY_CURRENCY,
+            'quote_currency' => CART_PRIMARY_CURRENCY, // order totals are stored in the primary currency
             'order_id' => (string) $order_id,
-            'callback_url' => Registry::get('config.current_location') . '/index.php?dispatch=payment_notification.paygate',
+            'callback_url' => Registry::get('config.current_location') . '/index.php?dispatch=payment_notification.notify&payment=paygate',
             'success_url' => fn_url("checkout.complete?order_id={$order_id}", 'C'),
         ));
 

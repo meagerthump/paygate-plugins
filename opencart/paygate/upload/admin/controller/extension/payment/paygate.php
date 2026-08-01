@@ -42,7 +42,7 @@ class ControllerExtensionPaymentPaygate extends Controller {
 		$data['cancel'] = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=payment', true);
 
 		// Webhook URL the merchant can see (also sent automatically as callback_url).
-		$data['webhook_url'] = HTTPS_CATALOG . 'index.php?route=extension/payment/paygate.callback';
+		$data['webhook_url'] = HTTPS_CATALOG . 'index.php?route=extension/payment/paygate/callback';
 
 		$fields = array(
 			'payment_paygate_status'            => '',

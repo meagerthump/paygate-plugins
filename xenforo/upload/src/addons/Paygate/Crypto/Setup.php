@@ -15,16 +15,15 @@ class Setup extends AbstractSetup
 
     public function installStep1(): void
     {
-        $this->db()->insertBulk(
+        $this->db()->insert(
             'xf_payment_provider',
             [
-                [
-                    'provider_id' => 'paygateCrypto',
-                    'provider_class' => 'Paygate\\Crypto:PaygateProvider',
-                    'addon_id' => 'Paygate/Crypto'
-                ]
+                'provider_id' => 'paygateCrypto',
+                'provider_class' => 'Paygate\\Crypto:PaygateProvider',
+                'addon_id' => 'Paygate/Crypto'
             ],
-            'provider_id'
+            false,
+            'addon_id = VALUES(addon_id)'
         );
     }
 

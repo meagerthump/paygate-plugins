@@ -54,12 +54,12 @@ class PaymentOffsiteForm extends BasePaymentOffsiteForm {
     }
     catch (GuzzleException $e) {
       \Drupal::logger('paygate')->error('Paygate checkout creation failed: @message', ['@message' => $e->getMessage()]);
-      throw PaymentGatewayException::createForPayment($payment, 'Could not contact the Paygate service. Please try again.');
+      throw new PaymentGatewayException('Could not contact the Paygate service. Please try again.');
     }
 
     if (!is_array($data) || empty($data['checkout_url'])) {
       \Drupal::logger('paygate')->error('Paygate checkout response missing checkout_url: @body', ['@body' => (string) $response->getBody()]);
-      throw PaymentGatewayException::createForPayment($payment, 'Could not get the Paygate checkout URL.');
+      throw new PaymentGatewayException('Could not get the Paygate checkout URL.');
     }
 
     // Persist the remote invoice id on the order for later reference, if given.
