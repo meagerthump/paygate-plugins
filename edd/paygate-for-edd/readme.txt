@@ -4,7 +4,7 @@ Tags: easy-digital-downloads, edd, cryptocurrency, bitcoin, usdt, crypto, ton, t
 Requires at least: 5.6
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,6 +47,9 @@ Yes. The plugin uses the EDD 3.x orders API (edd_add_order / edd_update_order_st
 No. Cryptocurrency payments are final once confirmed.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: amount always sent as 2-decimal string; never downgrade a paid order; accept both cancelled/canceled webhook spellings.
 
 = 1.0.0 =
 * Initial release: hosted-checkout crypto payments with signed webhook confirmation.

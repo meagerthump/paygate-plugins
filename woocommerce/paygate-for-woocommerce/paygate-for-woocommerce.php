@@ -3,7 +3,7 @@
  * Plugin Name: Paygate — Crypto Payments
  * Plugin URI: https://paygate.love
  * Description: Accept non-custodial crypto payments (USDT, BTC, ETH, TON, TRX and more) in WooCommerce via Paygate. Low fees, no chargebacks.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Paygate
  * Author URI: https://paygate.love
  * License: GPLv2 or later
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // No direct access.
 }
 
-define( 'PAYGATE_WC_VERSION', '1.0.0' );
+define( 'PAYGATE_WC_VERSION', '1.0.1' );
 
 /**
  * Declare HPOS (custom order tables) compatibility.

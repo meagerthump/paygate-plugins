@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates>
-  <template type="admin" title="payment_profile_paygateCrypto" version_id="1000070" version_string="1.0.0"><![CDATA[<xf:textboxrow name="options[api_key]"
+  <template type="admin" title="payment_profile_paygateCrypto" version_id="1000070" version_string="1.0.1"><![CDATA[<xf:textboxrow name="options[api_key]"
 	value="{$profile.options.api_key}"
 	label="{{ phrase('paygate_crypto_api_key') }}"
 	hint="{{ phrase('required') }}"

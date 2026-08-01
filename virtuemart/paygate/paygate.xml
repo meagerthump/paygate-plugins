@@ -6,7 +6,7 @@
     <authorUrl>https://paygate.love</authorUrl>
     <copyright>Copyright (C) 2026 Paygate. All rights reserved.</copyright>
     <license>http://www.gnu.org/licenses/gpl-3.0.html GNU/GPL v3</license>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <description>Paygate crypto payment plugin for VirtueMart 3.x / 4.x. Redirects the shopper to a Paygate hosted checkout and confirms the order via a signed webhook.</description>
 
     <files>

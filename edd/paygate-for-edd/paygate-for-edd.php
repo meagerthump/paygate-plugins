@@ -3,7 +3,7 @@
  * Plugin Name: Paygate for Easy Digital Downloads
  * Plugin URI: https://paygate.love
  * Description: Accept non-custodial crypto payments (USDT, BTC, ETH, TON, TRX and more) in Easy Digital Downloads via Paygate. Hosted checkout, low fees, no chargebacks.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Paygate
  * Author URI: https://paygate.love
  * License: GPLv2 or later
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // No direct access.
 }
 
-define( 'PAYGATE_EDD_VERSION', '1.0.0' );
+define( 'PAYGATE_EDD_VERSION', '1.0.1' );
 define( 'PAYGATE_EDD_GATEWAY_ID', 'paygate' );
 
 /**

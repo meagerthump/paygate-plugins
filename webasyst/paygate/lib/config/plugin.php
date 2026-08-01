@@ -15,6 +15,6 @@ return array(
     # plugin vendor ID
     'vendor'      => 'paygate',
     # plugin version
-    'version'     => '1.0.0',
+    'version'     => '1.0.1',
     'type'        => waPayment::TYPE_ONLINE,
 );

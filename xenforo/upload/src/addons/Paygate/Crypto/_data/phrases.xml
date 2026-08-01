@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <phrases>
-  <phrase title="paygate_crypto_api_key" version_id="1000070" version_string="1.0.0"><![CDATA[API key]]></phrase>
-  <phrase title="paygate_crypto_api_key_explain" version_id="1000070" version_string="1.0.0"><![CDATA[Your Paygate merchant API key (sent as X-Api-Key when creating checkouts).]]></phrase>
-  <phrase title="paygate_crypto_api_secret" version_id="1000070" version_string="1.0.0"><![CDATA[API secret]]></phrase>
-  <phrase title="paygate_crypto_api_secret_explain" version_id="1000070" version_string="1.0.0"><![CDATA[Used to verify the X-Signature HMAC-SHA256 on incoming webhooks. Never shared with the browser.]]></phrase>
-  <phrase title="paygate_crypto_base_url" version_id="1000070" version_string="1.0.0"><![CDATA[API base URL]]></phrase>
-  <phrase title="paygate_crypto_base_url_explain" version_id="1000070" version_string="1.0.0"><![CDATA[Leave empty for https://paygate.love. Change only if you use a self-hosted / regional Paygate instance. HTTPS is required.]]></phrase>
-  <phrase title="paygate_crypto_base_url_must_be_https" version_id="1000070" version_string="1.0.0"><![CDATA[The Paygate API base URL must use HTTPS.]]></phrase>
-  <phrase title="paygate_crypto_checkout_creation_failed" version_id="1000070" version_string="1.0.0"><![CDATA[The crypto checkout could not be created. Please try again later or contact the site administrator.]]></phrase>
-  <phrase title="paygate_crypto_you_must_enter_api_key_and_secret" version_id="1000070" version_string="1.0.0"><![CDATA[You must enter both the Paygate API key and API secret.]]></phrase>
+  <phrase title="paygate_crypto_api_key" version_id="1000070" version_string="1.0.1"><![CDATA[API key]]></phrase>
+  <phrase title="paygate_crypto_api_key_explain" version_id="1000070" version_string="1.0.1"><![CDATA[Your Paygate merchant API key (sent as X-Api-Key when creating checkouts).]]></phrase>
+  <phrase title="paygate_crypto_api_secret" version_id="1000070" version_string="1.0.1"><![CDATA[API secret]]></phrase>
+  <phrase title="paygate_crypto_api_secret_explain" version_id="1000070" version_string="1.0.1"><![CDATA[Used to verify the X-Signature HMAC-SHA256 on incoming webhooks. Never shared with the browser.]]></phrase>
+  <phrase title="paygate_crypto_base_url" version_id="1000070" version_string="1.0.1"><![CDATA[API base URL]]></phrase>
+  <phrase title="paygate_crypto_base_url_explain" version_id="1000070" version_string="1.0.1"><![CDATA[Leave empty for https://paygate.love. Change only if you use a self-hosted / regional Paygate instance. HTTPS is required.]]></phrase>
+  <phrase title="paygate_crypto_base_url_must_be_https" version_id="1000070" version_string="1.0.1"><![CDATA[The Paygate API base URL must use HTTPS.]]></phrase>
+  <phrase title="paygate_crypto_checkout_creation_failed" version_id="1000070" version_string="1.0.1"><![CDATA[The crypto checkout could not be created. Please try again later or contact the site administrator.]]></phrase>
+  <phrase title="paygate_crypto_you_must_enter_api_key_and_secret" version_id="1000070" version_string="1.0.1"><![CDATA[You must enter both the Paygate API key and API secret.]]></phrase>
 </phrases>

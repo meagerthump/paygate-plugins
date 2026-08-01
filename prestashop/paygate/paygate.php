@@ -18,7 +18,7 @@ class Paygate extends PaymentModule
     {
         $this->name = 'paygate';
         $this->tab = 'payments_gateways';
-        $this->version = '1.0.0';
+        $this->version = '1.0.1';
         $this->author = 'Paygate';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => '8.99.99'];
