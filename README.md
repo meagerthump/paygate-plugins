@@ -18,11 +18,32 @@ store API key and secret.
 
 ## Plugins
 
+All 22 adapters below are implemented and live in this repo.
+
 | Platform | Folder | Status |
 |---|---|---|
-| WordPress · WooCommerce | [`woocommerce/`](./woocommerce) | ✅ Ready |
+| WordPress · WooCommerce | [`woocommerce/`](./woocommerce) | ✅ Ready (v1.0.1) |
 | WHMCS (8.11–9.0) | [`whmcs/`](./whmcs) | ✅ Ready |
-| OpenCart, PrestaShop, Magento, CS-Cart, Blesta, HostBill, Ecwid, BigCommerce | — | 🛠️ Planned |
+| OpenCart 3.x | [`opencart/`](./opencart) | ✅ Ready |
+| PrestaShop 1.7/8 | [`prestashop/`](./prestashop) | ✅ Ready (v1.0.1) |
+| Magento 2 / Adobe Commerce | [`magento/`](./magento) | ✅ Ready |
+| CS-Cart 4.x | [`cs-cart/`](./cs-cart) | ✅ Ready (v1.0.1) |
+| Blesta 5.x / 6.0 | [`blesta/`](./blesta) | ✅ Ready (v1.0.1) |
+| HostBill (free API bridge) | [`hostbill/`](./hostbill) | ✅ Ready |
+| Webasyst | [`webasyst/`](./webasyst) | ✅ Ready (v1.0.1) |
+| Azuriom | [`azuriom/`](./azuriom) | ✅ Ready |
+| FOSSBilling | [`fossbilling/`](./fossbilling) | ✅ Ready |
+| BoxBilling | [`boxbilling/`](./boxbilling) | ✅ Ready |
+| Paymenter | [`paymenter/`](./paymenter) | ✅ Ready |
+| XenForo 2.x | [`xenforo/`](./xenforo) | ✅ Ready (v1.0.1) |
+| Invision Community | [`invision/`](./invision) | ✅ Ready (v1.0.1) |
+| vBulletin 4 + 5 | [`vbulletin/`](./vbulletin) | ✅ Ready |
+| X-Cart 5 | [`xcart/`](./xcart) | ✅ Ready |
+| Zen Cart | [`zencart/`](./zencart) | ✅ Ready |
+| osCommerce 2.3 | [`oscommerce/`](./oscommerce) | ✅ Ready |
+| VirtueMart (Joomla) | [`virtuemart/`](./virtuemart) | ✅ Ready (v1.0.1) |
+| Drupal Commerce | [`drupal-commerce/`](./drupal-commerce) | ✅ Ready |
+| Easy Digital Downloads | [`edd/`](./edd) | ✅ Ready (v1.0.1) |
 
 ## Install
 

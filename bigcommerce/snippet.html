@@ -1,0 +1,56 @@
+<!--
+Paygate — Crypto Payments: "Pay with Crypto" button for the BigCommerce
+order-confirmation page.
+
+Install either way:
+  a) Control panel → Storefront → Script Manager → Create a Script
+     Location: Footer, pages: Order confirmation, type: Script, paste the
+     <script> block below (edit BRIDGE_URL first).
+  b) Scripts API: POST /v3/content/scripts with
+     {"name":"Paygate crypto pay button","kind":"script_tag",
+      "html":"<script>…</script>","location":"footer",
+      "visibility":"order_confirmation","consent_category":"essential"}
+     (requires the Checkout content "modify" scope; renders only with
+     Optimized One-Page Checkout.)
+
+The snippet reads the order id from window.checkoutConfig.orderId and sends
+the buyer to go.php, which signs the link server-side and forwards to pay.php
+(the HMAC secret never reaches the browser — see README for the tradeoff).
+-->
+<script>
+(function () {
+	// EDIT: absolute URL of your self-hosted bridge directory (https).
+	var BRIDGE_URL = 'https://pay.example.com/bigcommerce';
+
+	function insertButton() {
+		var orderId = window.checkoutConfig && window.checkoutConfig.orderId;
+		if (!orderId || document.getElementById('paygate-pay-btn')) { return; }
+
+		var wrap = document.createElement('div');
+		wrap.style.cssText = 'margin:16px 0;text-align:center;';
+		wrap.innerHTML =
+			'<a id="paygate-pay-btn" rel="nofollow" ' +
+			'href="' + BRIDGE_URL + '/go.php?order_id=' + encodeURIComponent(orderId) + '" ' +
+			'style="display:inline-block;padding:12px 28px;background:#1a1a2e;color:#fff;' +
+			'border-radius:8px;font-weight:600;text-decoration:none;">' +
+			'&#8383; Pay with Crypto</a>' +
+			'<div style="margin-top:6px;font-size:12px;color:#666;">' +
+			'Complete your order now — BTC, ETH, USDT and more via Paygate.</div>';
+
+		// Prefer the confirmation container; fall back to end of body.
+		var host = document.getElementById('checkout-app') ||
+			document.querySelector('[data-test="order-confirmation-page"]') ||
+			document.body;
+		host.appendChild(wrap);
+	}
+
+	// The confirmation app renders asynchronously — poll briefly.
+	var tries = 0;
+	var timer = setInterval(function () {
+		insertButton();
+		if (document.getElementById('paygate-pay-btn') || ++tries > 40) {
+			clearInterval(timer);
+		}
+	}, 250);
+})();
+</script>
