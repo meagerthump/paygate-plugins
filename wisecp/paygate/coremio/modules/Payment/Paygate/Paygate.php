@@ -58,10 +58,16 @@ class Paygate extends PaymentGatewayModule
             return '<p>Crypto payment is not configured. Please contact us.</p>';
         }
 
+        // Namespace the order id with this install's host so several WISECP
+        // deployments can safely share one Paygate account (a signed webhook
+        // for install A must not be replayable against install B).
+        $host = (string) parse_url((string) $this->links["callback"], PHP_URL_HOST);
+        $host = $host !== '' ? preg_replace('/[^a-z0-9.\-]/i', '', $host) : 'wisecp';
+
         $body = [
             'amount'         => number_format((float) $params["amount"], 2, '.', ''),
             'quote_currency' => $this->currency($params["currency"]),
-            'order_id'       => (string) $this->checkout_id,
+            'order_id'       => $host . ':' . $this->checkout_id,
             'callback_url'   => $this->links["callback"],
             'success_url'    => $this->links["return"],
         ];
@@ -125,7 +131,7 @@ class Paygate extends PaymentGatewayModule
         }
 
         $expected = hash_hmac('sha256', $raw, $secret);
-        if (!hash_equals($expected, $sig)) {
+        if (!hash_equals($expected, strtolower($sig))) {
             http_response_code(401);
             $this->error = 'Invalid webhook signature';
             return false;
@@ -140,8 +146,21 @@ class Paygate extends PaymentGatewayModule
         // Payload carries both flat fields and a nested "invoice" object.
         $inv = (isset($payload['invoice']) && is_array($payload['invoice'])) ? $payload['invoice'] : $payload;
 
-        $order_id = $inv['order_id'] ?? $payload['order_id'] ?? '';
-        $checkout_id = (int) $order_id;
+        // order_id is "<host>:<checkout_id>" — validate the host prefix so a
+        // signed webhook for another install sharing this Paygate account
+        // cannot mark checkouts paid here (cross-install replay guard).
+        $order_id = (string) ($inv['order_id'] ?? $payload['order_id'] ?? '');
+        $op = explode(':', $order_id);
+        if (count($op) >= 2) {
+            $expected_host = (string) parse_url((string) $this->links["callback"], PHP_URL_HOST);
+            $expected_host = $expected_host !== '' ? preg_replace('/[^a-z0-9.\-]/i', '', $expected_host) : '';
+            if ($expected_host !== '' && strtolower((string) $op[0]) !== strtolower($expected_host)) {
+                http_response_code(200); // foreign install's event: ack, never process
+                $this->error = 'Foreign install order_id: ' . $order_id;
+                return false;
+            }
+        }
+        $checkout_id = (int) end($op);
         if (!$checkout_id) {
             $this->error = 'Order id not found in payload';
             return false;
@@ -171,21 +190,14 @@ class Paygate extends PaymentGatewayModule
             case 'paid':
             case 'overpaid':
             case 'settled':
-                $result = [
+                // No explicit paid{} block: the webhook body carries crypto-asset
+                // amounts without the quote currency, so let WISECP settle the
+                // checkout for its own invoice total (safe, no mis-currency credit).
+                return [
                     'status'           => 'successful',
                     'message'          => $message,
                     'callback_message' => 'ok',
                 ];
-                // Report the actually-paid amount (invoice/quote currency) when present;
-                // an overpaid surplus is then recorded by WISECP as payment commission.
-                $currency = $inv['quote_currency'] ?? $payload['quote_currency'] ?? null;
-                if ($currency && is_numeric($amount_received) && (float) $amount_received > 0) {
-                    $result['paid'] = [
-                        'amount'   => (float) $amount_received,
-                        'currency' => strtoupper((string) $currency),
-                    ];
-                }
-                return $result;
 
             case 'underpaid':
                 // Never mark paid: leave pending for manual review by the admin.
@@ -214,9 +226,14 @@ class Paygate extends PaymentGatewayModule
                 ];
 
             default:
-                // Unknown/non-terminal event: acknowledge without changing anything.
-                $this->error = 'Unhandled status: ' . $status;
-                return false;
+                // Unknown/non-terminal event: acknowledge (pending) so Paygate
+                // does not retry it forever; nothing is changed on the checkout.
+                $message['Note'] = 'Unhandled status — no action taken.';
+                return [
+                    'status'           => 'pending',
+                    'message'          => $message,
+                    'callback_message' => 'ignored',
+                ];
         }
     }
 }

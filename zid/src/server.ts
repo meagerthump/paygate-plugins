@@ -24,6 +24,16 @@ import { saveOrderLink, getOrderLink } from './store';
 
 const cfg = loadConfig();
 
+// Single-instance service: serialize webhook processing so concurrent retries
+// can't race the check-create-save section (duplicate checkouts) or the
+// paid transition. A simple promise chain is enough here.
+let chain: Promise<unknown> = Promise.resolve();
+function serialized<T>(fn: () => Promise<T>): Promise<T> {
+  const next = chain.then(fn, fn);
+  chain = next.catch(() => undefined);
+  return next;
+}
+
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -68,22 +78,16 @@ async function handleZidWebhook(cfg: Config, url: URL, raw: Buffer, res: http.Se
   const zidOrderId = String(order.id ?? '');
   if (!zidOrderId) return send(res, 400, { error: 'missing order id' });
 
-  // Only create crypto checkouts for still-unpaid orders.
-  if (order.payment_status && order.payment_status !== 'pending') {
-    return send(res, 200, { ok: true, ignored: `payment_status=${order.payment_status}` });
+  // The Zid webhook is UNSIGNED (token-in-URL auth only), so never take money
+  // fields from it. Use the payload solely for the order id and re-read the
+  // authoritative amount/currency/payment_status via the authenticated API.
+  const full = await getOrder(cfg, zidOrderId);
+  if (!full) return send(res, 502, { error: 'order fetch failed' });
+  if (full.payment_status && full.payment_status !== 'pending') {
+    return send(res, 200, { ok: true, ignored: `payment_status=${full.payment_status}` });
   }
-
-  // Amount + currency: prefer webhook payload; fall back to an API read.
-  let amount = order.order_total ?? order.total;
-  let currency = order.currency_code ?? order.currency;
-  if (amount == null || !currency) {
-    try {
-      const full = await getOrder(cfg, zidOrderId);
-      amount = amount ?? full?.order_total;
-      currency = currency ?? full?.currency_code;
-    } catch { /* fall through to defaults below */ }
-  }
-  currency = currency || cfg.defaultCurrency;
+  const amount = full.order_total;
+  const currency = full.currency_code || cfg.defaultCurrency;
 
   const paygateOrderId = `zid_${zidOrderId}`;
 
@@ -146,12 +150,12 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && url.pathname === '/zid/webhook') {
       const raw = await readBody(req);
-      return handleZidWebhook(cfg, url, raw, res);
+      return await serialized(() => handleZidWebhook(cfg, url, raw, res));
     }
 
     if (req.method === 'POST' && url.pathname === '/paygate/webhook') {
       const raw = await readBody(req);
-      return handlePaygateWebhook(cfg, raw, req.headers['x-signature'] as string | undefined, res);
+      return await serialized(() => handlePaygateWebhook(cfg, raw, req.headers['x-signature'] as string | undefined, res));
     }
 
     // Redirect helper: /pay/:orderId -> 302 to the stored checkout URL.

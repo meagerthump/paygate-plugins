@@ -23,6 +23,11 @@
 
 import { Config } from './config';
 
+/** Strip ?token=... style secrets from any upstream text before throwing/logging. */
+function redact(text: string): string {
+  return text.replace(/([?&]token=)[^&\s"']+/gi, '$1***');
+}
+
 function authHeaders(cfg: Config): Record<string, string> {
   const auth = cfg.zidAuthorizationToken.startsWith('Bearer ')
     ? cfg.zidAuthorizationToken
@@ -41,7 +46,7 @@ export async function getOrder(cfg: Config, zidOrderId: string): Promise<any> {
     headers: authHeaders(cfg),
     signal: AbortSignal.timeout(15000),
   });
-  if (!res.ok) throw new Error(`Zid get order failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Zid get order failed: ${res.status} ${redact(await res.text())}`);
   const j = (await res.json()) as any;
   return j.order ?? j;
 }
@@ -61,7 +66,7 @@ export async function markOrderPaid(cfg: Config, zidOrderId: string): Promise<vo
       body: JSON.stringify({ order_status: cfg.zidPaidOrderStatus }),
     },
   );
-  if (!res.ok) throw new Error(`Zid change-order-status failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Zid change-order-status failed: ${res.status} ${redact(await res.text())}`);
 }
 
 /**
@@ -81,7 +86,7 @@ export async function registerOrderWebhook(cfg: Config, originalId: string): Pro
       original_id: originalId,
     }),
   });
-  if (!res.ok) throw new Error(`Zid create webhook failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Zid create webhook failed: ${res.status} ${redact(await res.text())}`);
   return res.json();
 }
 
@@ -92,7 +97,7 @@ if (require.main === module) {
     // Lazy import to avoid config requirements when used as a library.
     const { loadConfig } = require('./config') as typeof import('./config');
     registerOrderWebhook(loadConfig(), originalId)
-      .then((r) => console.log('Webhook registered:', JSON.stringify(r)))
+      .then((r: any) => console.log('Webhook registered: id=%s', r?.webhook?.id ?? r?.id ?? '?'))
       .catch((e) => { console.error(e.message); process.exit(1); });
   } else {
     console.error('Usage: node dist/zid.js register <original_id (your app id)>');

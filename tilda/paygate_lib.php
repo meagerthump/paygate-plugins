@@ -92,9 +92,13 @@ function paygate_tilda_order_from_paygate( $pg_order_id ) {
  */
 function paygate_tilda_verify_order_sig( array $cfg, $order_id, $amount, $sig ) {
 	$secret = trim( (string) $cfg['tilda_secret'] );
-	if ( '' === $secret ) {
-		// Signature checking disabled by the merchant (not recommended).
+	if ( 'insecure-skip' === $secret ) {
+		// Signature checking explicitly disabled by the merchant (debug only).
 		return true;
+	}
+	if ( '' === $secret ) {
+		// Fail closed: a blank secret means misconfiguration, not "no checks".
+		return false;
 	}
 	$sig  = strtolower( trim( (string) $sig ) );
 	$base = (string) $order_id . (string) $amount;

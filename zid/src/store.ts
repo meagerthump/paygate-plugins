@@ -41,7 +41,11 @@ async function read(): Promise<Db> {
 
 async function write(db: Db): Promise<void> {
   await fs.mkdir(path.dirname(FILE), { recursive: true });
-  await fs.writeFile(FILE, JSON.stringify(db, null, 2), 'utf8');
+  // Atomic replace: a crash mid-write must not leave truncated JSON behind
+  // (read() deliberately fails loudly on corrupt files).
+  const tmp = `${FILE}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(db, null, 2), 'utf8');
+  await fs.rename(tmp, FILE);
 }
 
 export async function saveOrderLink(link: OrderLink): Promise<void> {

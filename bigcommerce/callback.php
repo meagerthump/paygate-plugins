@@ -108,9 +108,12 @@ if ( PAYGATE_BC_STATUS_AWAITING_PAYMENT !== (int) $order['status_id'] ) {
 	http_response_code( 200 );
 	die( 'already-processed' );
 }
-// Belt-and-braces: same Paygate invoice already noted on the order.
+// Belt-and-braces: this exact SUCCESS marker already on the order. The marker
+// must be distinct from the UNDERPAID note (which shares the invoice id) —
+// otherwise an underpaid-then-topped-up invoice would be swallowed as a
+// duplicate and the order would never leave Awaiting Payment.
 if ( isset( $order['staff_notes'] ) && '' !== $trans_id
-	&& false !== strpos( (string) $order['staff_notes'], 'invoice ' . $trans_id . ')' ) ) {
+	&& false !== strpos( (string) $order['staff_notes'], 'PAID:' . $trans_id . ';' ) ) {
 	http_response_code( 200 );
 	die( 'duplicate' );
 }
@@ -120,7 +123,7 @@ $received = ( isset( $invoice['amount_received'] ) && '' !== $invoice['amount_re
 	: ( isset( $invoice['amount_expected'] ) ? $invoice['amount_expected'] : 0 );
 
 $note = 'Paygate: crypto payment received — ' . number_format( (float) $received, 2, '.', '' )
-	. ' (status ' . $status . ', invoice ' . $trans_id . ').';
+	. ' (status ' . $status . ', PAID:' . $trans_id . ';).';
 
 $res = paygate_bc_append_note(
 	$cfg,

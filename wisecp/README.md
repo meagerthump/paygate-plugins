@@ -54,7 +54,7 @@ and verified with a constant-time comparison before any state change.
 
 | Paygate status              | WISECP result                                        |
 |-----------------------------|------------------------------------------------------|
-| `paid`, `overpaid`, `settled` | `successful` — invoice paid (overpay surplus recorded as commission) |
+| `paid`, `overpaid`, `settled` | `successful` — invoice settled for its total |
 | `underpaid`                 | `pending` — held for manual admin review, never auto-approved |
 | `pending`, `detected`       | `pending`                                            |
 | `expired`, `cancelled`      | `error` (an already-paid checkout is never downgraded) |

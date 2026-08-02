@@ -27,7 +27,7 @@ class PluginPaygateCallback extends PluginCallback
         }
 
         $expected = hash_hmac('sha256', $rawBody, $secret);
-        if (!hash_equals($expected, $signature)) {
+        if (!hash_equals($expected, strtolower($signature))) {
             CE_Lib::log(4, 'Paygate callback: bad signature');
             http_response_code(401);
             die('invalid signature');
@@ -56,6 +56,23 @@ class PluginPaygateCallback extends PluginCallback
             die('ignored');
         }
 
+        // Cross-install replay guard: several installs may share one Paygate
+        // account (same api_secret). A validly-signed webhook for install A
+        // must not credit invoice N on install B — require the host prefix in
+        // order_id to match THIS install's host.
+        if (count($parts) >= 2) {
+            $expectedHost = preg_replace('/[^a-z0-9.\-]/i', '', (string) parse_url(
+                (isset($_SERVER['HTTP_HOST']) ? '//' . $_SERVER['HTTP_HOST'] : '//clientexec'),
+                PHP_URL_HOST
+            ));
+            $gotHost = strtolower((string) $parts[0]);
+            if ($expectedHost !== '' && $gotHost !== strtolower($expectedHost)) {
+                CE_Lib::log(4, 'Paygate callback: order_id host "' . $gotHost . '" does not match this install ("' . $expectedHost . '") — ignored');
+                http_response_code(200);
+                die('foreign-install');
+            }
+        }
+
         $status = isset($inv['status']) ? strtolower((string) $inv['status']) : '';
         $transId = isset($inv['invoice_id']) ? (string) $inv['invoice_id']
             : (isset($inv['id']) ? (string) $inv['id'] : $orderId);
@@ -77,13 +94,30 @@ class PluginPaygateCallback extends PluginCallback
 
         $amount = (isset($inv['amount_received']) && $inv['amount_received'] !== '')
             ? $inv['amount_received']
-            : (isset($inv['amount_expected']) ? $inv['amount_expected'] : '');
+            : (isset($inv['amount_expected']) && $inv['amount_expected'] !== '' ? $inv['amount_expected']
+                : (isset($payload['amount_received']) && $payload['amount_received'] !== '' ? $payload['amount_received']
+                    : (isset($payload['amount_expected']) ? $payload['amount_expected'] : '')));
 
         // A success webhook with no positive amount is malformed — reject so Paygate retries.
         if ($amount === '' || !is_numeric($amount) || (float) $amount <= 0) {
             CE_Lib::log(4, 'Paygate callback: success status without amount for invoice ' . $invoiceId);
             http_response_code(400);
             die('missing amount');
+        }
+
+        // Idempotency: CE core has no checkCbTransID equivalent, so serialize and
+        // dedupe per Paygate transaction with a local marker (flock) — a replayed
+        // success webhook must not record the payment twice.
+        $lockPath = sys_get_temp_dir() . '/paygate_ce_' . sha1($transId) . '.lock';
+        $lockFp = fopen($lockPath, 'c+');
+        if ($lockFp === false || !flock($lockFp, LOCK_EX | LOCK_NB)) {
+            http_response_code(200);
+            die('in-progress');
+        }
+        if (trim((string) stream_get_contents($lockFp)) === 'done') {
+            flock($lockFp, LOCK_UN);
+            http_response_code(200);
+            die('duplicate');
         }
 
         $cPlugin = new Plugin($invoiceId, 'paygate', $this->user);
@@ -95,6 +129,13 @@ class PluginPaygateCallback extends PluginCallback
             'Paygate crypto payment accepted (status: ' . $status . ', tx: ' . $transId . ').',
             $transId
         );
+
+        // Persist the dedupe marker only after the payment is recorded.
+        ftruncate($lockFp, 0);
+        rewind($lockFp);
+        fwrite($lockFp, 'done');
+        fflush($lockFp);
+        flock($lockFp, LOCK_UN);
 
         http_response_code(200);
         echo 'ok';

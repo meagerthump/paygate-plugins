@@ -123,7 +123,7 @@ reported to Tilda — review them by hand.
   whatever you configure. This README's mapping is the contract the bridge
   code expects; if your Tilda panel offers slightly different signature
   options, pick the closest and test — the order-signature check accepts the
-  common variants, and you can temporarily set `tilda_secret` to `''` to
+  common variants, and you can temporarily set `tilda_secret` to `insecure-skip` to
   disable inbound signature checking while debugging (not for production).
 - Research sources included Tilda's EN/RU help pages above plus live
   Universal-payment-system integration guides from existing gateways

@@ -77,11 +77,15 @@ if ( ! empty( $state['notified'] ) ) {
 	die( 'duplicate' );
 }
 
-// Notify Tilda with the amount the order was signed with (Tilda checks the
-// order amount, not the crypto amount received).
-$amount = isset( $state['amount'] ) && '' !== $state['amount']
-	? (string) $state['amount']
-	: number_format( (float) ( isset( $invoice['amount_expected'] ) ? $invoice['amount_expected'] : 0 ), 2, '.', '' );
+// Notify Tilda with the VERBATIM amount string Tilda originally signed the
+// order with (amount_raw). Tilda matches order number + amount against its
+// stored order; a normalized "10,50"→"10.50"/"1000"→"1000.00" can fail that
+// match even though our own notification signature would be self-consistent.
+$amount = isset( $state['amount_raw'] ) && '' !== $state['amount_raw']
+	? (string) $state['amount_raw']
+	: ( isset( $state['amount'] ) && '' !== $state['amount']
+		? (string) $state['amount']
+		: number_format( (float) ( isset( $invoice['amount_expected'] ) ? $invoice['amount_expected'] : 0 ), 2, '.', '' ) );
 
 $notify_url = isset( $state['notify_url'] ) ? trim( (string) $state['notify_url'] ) : '';
 if ( '' === $notify_url ) {

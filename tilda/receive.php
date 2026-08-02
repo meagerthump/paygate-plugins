@@ -62,11 +62,9 @@ if ( '' === $notify_url && ! empty( $_POST['notify_url'] ) ) {
 	}
 }
 
-// Where the buyer lands after checkout.
+// Where the buyer lands after checkout. Config only — a POSTed override would
+// be an open redirect (any signed order POST could point the buyer anywhere).
 $success_url = isset( $cfg['success_url'] ) ? trim( (string) $cfg['success_url'] ) : '';
-if ( ! empty( $_POST['success_url'] ) ) {
-	$success_url = trim( (string) $_POST['success_url'] );
-}
 if ( '' === $success_url ) {
 	$success_url = 'https://' . ( isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : 'tilda.cc' ) . '/';
 }
@@ -97,7 +95,19 @@ $state = array(
 	'created_at'  => gmdate( 'c' ),
 	'notified'    => false,
 );
-file_put_contents( paygate_tilda_order_path( $cfg, $order_id ), json_encode( $state ), LOCK_EX );
+// Never clobber a completed order's state: the Tilda order signature is static
+// over order_id+amount, so a replayed/refreshed POST after payment would reset
+// `notified` and let a duplicate Paygate webhook re-notify Tilda.
+$state_path = paygate_tilda_order_path( $cfg, $order_id );
+if ( is_file( $state_path ) ) {
+	$prev = json_decode( (string) file_get_contents( $state_path ), true );
+	if ( is_array( $prev ) && ! empty( $prev['notified'] ) ) {
+		$state['notified']   = $prev['notified'];
+		$state['paid_at']    = isset( $prev['paid_at'] ) ? $prev['paid_at'] : null;
+		$state['paygate_tx'] = isset( $prev['paygate_tx'] ) ? $prev['paygate_tx'] : null;
+	}
+}
+file_put_contents( $state_path, json_encode( $state ), LOCK_EX );
 
 $checkout_url = paygate_tilda_create_checkout(
 	$cfg,
