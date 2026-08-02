@@ -2,7 +2,7 @@
     return [
         'meta'     => [
             'name'    => 'Paygate — Crypto Payments',
-            'version' => '1.0',
+            'version' => '1.0.0',
         ],
         'settings' => [
             'base_url'             => 'https://paygate.love',
