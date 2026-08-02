@@ -24,19 +24,21 @@ applications/paygate/
 
 ## Installation
 
-IPS applications are normally distributed as a `.tar` built by IPS Developer
-Tools. Two ways to install:
+This package ships as a `.zip` containing the application source
+(`applications/paygate/`). Two ways to install:
 
-**A. Developer mode (recommended for first bring-up)**
+**A. Manual upload (recommended)**
+1. Unzip the archive and upload the `applications/paygate/` folder into your
+   community's `applications/` directory (so it sits next to `core`, `nexus`,
+   etc.).
+2. AdminCP → System → Applications → *Paygate Crypto Gateway* → Install.
+
+**B. Developer mode**
 1. Enable IPS developer mode (`\IPS\IN_DEV`, Developer Tools installed).
 2. Copy `applications/paygate/` into your community's `applications/` directory.
 3. AdminCP → System → Applications → *Paygate Crypto Gateway* → Install.
-4. Use "Build" in developer tools to produce a distributable `.tar` for
-   production installs.
-
-**B. Production**
-1. Build the `.tar` in a dev install (step A4), then AdminCP → System →
-   Applications → Upload → select the tar.
+4. Optionally use "Build" in developer tools to produce a distributable `.tar`
+   for the AdminCP Applications → Upload flow on production installs.
 
 Then enable the payment method:
 - AdminCP → **Commerce → Payments → Payment Settings → Payment Methods →
