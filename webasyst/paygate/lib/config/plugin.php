@@ -12,8 +12,8 @@ return array(
     # default payment gateway logo
     'logo'        => 'img/paygate.png',
 
-    # plugin vendor ID
-    'vendor'      => 'paygate',
+    # plugin vendor ID (Webasyst developer ID = Customer Center ID)
+    'vendor'      => 1334054,
     # plugin version
     'version'     => '1.0.1',
     'type'        => waPayment::TYPE_ONLINE,
