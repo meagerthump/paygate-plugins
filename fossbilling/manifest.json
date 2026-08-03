@@ -1,0 +1,12 @@
+{
+  "id": "paygate",
+  "type": "payment-gateway",
+  "name": "Paygate — Crypto Payments",
+  "description": "Accept cryptocurrency payments (USDT, BTC, ETH, TON, TRX and more) via Paygate. Non-custodial, low fees, no chargebacks.",
+  "icon_url": "icon.png",
+  "homepage_url": "https://paygate.love",
+  "author": "Paygate",
+  "author_url": "https://paygate.love",
+  "license": "Apache 2.0 - https://www.apache.org/licenses/LICENSE-2.0",
+  "version": "1.0.1"
+}
