@@ -164,7 +164,7 @@ class paygatePayment extends waPayment implements waIPayment
         }
 
         // signature verification: reject the request without any state changes on failure
-        $signature = (string)ifset($_SERVER['HTTP_X_SIGNATURE']);
+        $signature = (string)waRequest::server('HTTP_X_SIGNATURE');
         $expected = hash_hmac('sha256', $this->raw_body, $this->api_secret);
         if (!strlen($signature) || !hash_equals($expected, $signature)) {
             throw new waPaymentException('Invalid signature', 401);
