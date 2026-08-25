@@ -2,11 +2,16 @@
     "id": "paygate",
     "name": "Paygate — Crypto Payments",
     "description": "Accept non-custodial crypto payments (USDT, BTC, ETH, TON, TRX and more) in the Azuriom Shop plugin via Paygate.",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "url": "https://paygate.love",
     "authors": [
         "Paygate"
     ],
     "azuriom_api": "1.0.0",
-    "providers": []
+    "dependencies": {
+        "shop": "^1.0.0"
+    },
+    "providers": [
+        "Azuriom\\Plugin\\Paygate\\Providers\\PaygateServiceProvider"
+    ]
 }

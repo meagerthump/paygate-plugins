@@ -31,4 +31,4 @@ Status mapping: `paid`/`overpaid`/`settled` â†’ **Processed (P)**, `underpaid` â
 ## Security
 
 The webhook verifies the `X-Signature` HMAC before touching any order. Never share your API
-secret. Issues: <https://github.com/hanihiyoze/paygate-plugins> or `support@paygate.love`.
+secret. Issues: <https://github.com/meagerthump/paygate-plugins> or `support@paygate.love`.

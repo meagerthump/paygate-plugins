@@ -42,4 +42,4 @@ signature-verified.
 
 The webhook controller verifies the HMAC signature before touching any order. The API
 secret is stored encrypted (Magento config `obscure` field). Never share it.
-Issues: <https://github.com/hanihiyoze/paygate-plugins> or `support@paygate.love`.
+Issues: <https://github.com/meagerthump/paygate-plugins> or `support@paygate.love`.

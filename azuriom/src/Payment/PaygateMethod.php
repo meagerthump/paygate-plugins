@@ -1,6 +1,6 @@
 <?php
 
-namespace Azuriom\Plugin\Shop\Payment\Method;
+namespace Azuriom\Plugin\Paygate\Payment;
 
 use Azuriom\Plugin\Shop\Cart\Cart;
 use Azuriom\Plugin\Shop\Models\Payment;
@@ -176,7 +176,7 @@ class PaygateMethod extends PaymentMethod
 
     public function view(): string
     {
-        return 'shop::admin.gateways.methods.paygate';
+        return 'paygate::admin.gateway';
     }
 
     public function rules(): array

@@ -33,5 +33,5 @@ never approves on its own — the signed webhook is the source of truth.
 ## Security
 
 `validate()` verifies the `X-Signature` HMAC before recording anything; the API secret is
-stored encrypted. Never share it. Issues: <https://github.com/hanihiyoze/paygate-plugins>
+stored encrypted. Never share it. Issues: <https://github.com/meagerthump/paygate-plugins>
 or `support@paygate.love`.

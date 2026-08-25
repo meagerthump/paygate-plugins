@@ -32,5 +32,5 @@ idempotent (skips orders already accepted).
 ## Security
 
 The webhook controller verifies the `X-Signature` HMAC before touching any order. Never
-share your API secret. Issues: <https://github.com/hanihiyoze/paygate-plugins> or
+share your API secret. Issues: <https://github.com/meagerthump/paygate-plugins> or
 `support@paygate.love`.

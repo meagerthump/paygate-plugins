@@ -34,4 +34,4 @@ marked paid).
 ## Security
 
 The callback verifies the `X-Signature` HMAC before touching any order. Never share your
-API secret. Issues: <https://github.com/hanihiyoze/paygate-plugins> or `support@paygate.love`.
+API secret. Issues: <https://github.com/meagerthump/paygate-plugins> or `support@paygate.love`.
