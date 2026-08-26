@@ -55,6 +55,17 @@ class Paygate extends NonmerchantGateway
                     'message' => Language::_('Paygate.!error.api_secret.empty', true),
                 ],
             ],
+            // optional override; when present it must be an http(s) URL — a typo here would
+            // otherwise fail silently at checkout time with a generic "unable to start" error
+            'base_url' => [
+                'valid' => [
+                    'rule' => function ($url) {
+                        $url = trim((string) $url);
+                        return $url === '' || (bool) preg_match('~^https?://[^\s]+$~i', $url);
+                    },
+                    'message' => Language::_('Paygate.!error.base_url.valid', true),
+                ],
+            ],
         ];
         $this->Input->setRules($rules);
         $this->Input->validates($meta);
@@ -166,10 +177,16 @@ class Paygate extends NonmerchantGateway
         $out = [];
         if (is_array($invoice_amounts)) {
             foreach ($invoice_amounts as $inv) {
+                // compact [id, amount] pairs (not objects) — the token rides inside order_id, which is
+                // embedded whole in the signed checkout URL; a Blesta bulk-pay of many invoices must
+                // not balloon it past proxy URL limits
                 $out[] = [
-                    'id' => isset($inv['id']) ? $inv['id'] : (isset($inv['invoice_id']) ? $inv['invoice_id'] : null),
-                    'amount' => isset($inv['amount']) ? (float) $inv['amount'] : 0.0,
+                    isset($inv['id']) ? $inv['id'] : (isset($inv['invoice_id']) ? $inv['invoice_id'] : null),
+                    isset($inv['amount']) ? (float) $inv['amount'] : 0.0,
                 ];
+                if (count($out) >= 50) {
+                    break; // hard cap — beyond this the URL gets fragile; Blesta bulk-pays are far smaller
+                }
             }
         }
         // URL-safe base64 (no '~', '/', '+', '=') so it survives order_id round-trip.
@@ -190,7 +207,26 @@ class Paygate extends NonmerchantGateway
             $b64 .= str_repeat('=', 4 - $pad);
         }
         $decoded = json_decode((string) base64_decode($b64), true);
-        return is_array($decoded) ? $decoded : [];
+        if (!is_array($decoded)) {
+            return [];
+        }
+        // Accept BOTH shapes: new compact pairs [[id, amount], …] and the legacy 1.0.1 object form
+        // [{'id':…,'amount':…}, …] — in-flight checkouts created before an update must still settle.
+        $out = [];
+        foreach ($decoded as $inv) {
+            if (!is_array($inv)) {
+                continue;
+            }
+            if (array_key_exists(0, $inv)) {
+                $out[] = ['id' => $inv[0], 'amount' => isset($inv[1]) ? (float) $inv[1] : 0.0];
+            } else {
+                $out[] = [
+                    'id' => isset($inv['id']) ? $inv['id'] : null,
+                    'amount' => isset($inv['amount']) ? (float) $inv['amount'] : 0.0,
+                ];
+            }
+        }
+        return $out;
     }
 
     private function mapStatus($status)
@@ -247,7 +283,7 @@ class Paygate extends NonmerchantGateway
         curl_close($ch);
 
         if ($response === false || $code < 200 || $code >= 300) {
-            $this->log('paygate-checkout', 'HTTP ' . $code . ': ' . (string) $response, 'output', false);
+            $this->log($base . '/v1/checkouts', 'HTTP ' . $code . ': ' . (string) $response, 'output', false);
             return '';
         }
         $data = json_decode($response, true);

@@ -15,3 +15,4 @@ $lang['Paygate.!error.api_key.empty'] = 'Please enter your Paygate API Key.';
 $lang['Paygate.!error.api_secret.empty'] = 'Please enter your Paygate API Secret.';
 $lang['Paygate.!error.checkout'] = 'Unable to start the crypto payment. Please try again.';
 $lang['Paygate.!error.signature'] = 'The webhook signature could not be verified.';
+$lang['Paygate.!error.base_url.valid'] = 'API Base URL must be a valid http(s) URL (or left as the default).';
